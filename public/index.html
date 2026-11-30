@@ -196,7 +196,11 @@ tr:last-child td{border-bottom:0}
 .dist .leg i{width:10px;height:10px;border-radius:3px}
 .dist .leg b{margin-left:auto}
 .report-text{margin:6px 0 0;color:var(--ink);font-size:14px;white-space:pre-wrap;word-break:break-word}
-.filelink{display:inline-flex;align-items:center;gap:6px;margin-top:8px;color:var(--primary);font-weight:600;font-size:13.5px;text-decoration:none}
+.filelink{display:inline-flex;align-items:center;gap:6px;margin-top:8px;color:var(--primary);font-weight:600;font-size:13.5px;text-decoration:none;background:none;border:0;padding:0}
+.namebtn{background:none;border:0;padding:0;text-align:left;font:inherit;color:inherit;cursor:pointer}.namebtn:hover b{color:var(--primary);text-decoration:underline}
+.dsec{margin-top:20px}.dsec h3{font-size:15px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.dline{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:14px}.dline:first-of-type{border-top:0}
+.modal.wide{width:min(100%,680px)}
 .filelink:hover{text-decoration:underline}
 
 /* Student */
@@ -439,10 +443,10 @@ function dashboard(){
   const st=uni?state.students:state.students.filter(s=>req.some(r=>r.student===s.id&&r.status==='accepted'));
   const pending=req.filter(r=>r.status==='pending').length;
   const unreviewed=uni?0:state.reports.filter(r=>r.org===session.org&&!state.reviews.some(x=>x.report_id===r.id)).length;
-  const nav=uni?[['overview','Umumiy ko‘rinish','grid'],['students','Talabalar','users'],['requests','Yuborilgan so‘rovlar','send',pending],['organizations','Tashkilotlar','building']]
+  const nav=uni?[['overview','Umumiy ko‘rinish','grid'],['students','Talabalar','users'],['requests','Yuborilgan so‘rovlar','send',pending],['reports','Hisobotlar va baholar','star'],['organizations','Tashkilotlar','building']]
     :[['overview','Umumiy ko‘rinish','grid'],['requests','Kelgan so‘rovlar','inbox',pending],['students','Amaliyotchilar','users'],['reports','Kunlik hisobotlar','file',unreviewed]];
-  const names={overview:'Umumiy ko‘rinish',students:uni?'Talabalar':'Amaliyotchilar',requests:uni?'Yuborilgan so‘rovlar':'Kelgan so‘rovlar',organizations:'Hamkor tashkilotlar',reports:'Kunlik hisobotlar'};
-  const subs={overview:uni?'Amaliyot jarayonini bir joyda kuzating.':'Amaliyotchilar bilan ishni bir joyda boshqaring.',students:uni?'Talabalarni qidiring, filtrlang va tashkilotga yo‘naltiring.':'Qabul qilingan amaliyotchilarga vazifa bering va baholang.',requests:uni?'Tashkilotlarga yuborilgan barcha yo‘llanmalar.':'Universitetdan kelgan amaliyot so‘rovlari.',organizations:'Universitet bilan hamkorlik qiluvchi tashkilotlar.',reports:'Talabalar yuborgan kunlik hisobotlar.'};
+  const names={overview:'Umumiy ko‘rinish',students:uni?'Talabalar':'Amaliyotchilar',requests:uni?'Yuborilgan so‘rovlar':'Kelgan so‘rovlar',organizations:'Hamkor tashkilotlar',reports:uni?'Hisobotlar va baholar':'Kunlik hisobotlar'};
+  const subs={overview:uni?'Amaliyot jarayonini bir joyda kuzating.':'Amaliyotchilar bilan ishni bir joyda boshqaring.',students:uni?'Talabalarni qidiring, filtrlang va tashkilotga yo‘naltiring.':'Qabul qilingan amaliyotchilarga vazifa bering va baholang.',requests:uni?'Tashkilotlarga yuborilgan barcha yo‘llanmalar.':'Universitetdan kelgan amaliyot so‘rovlari.',organizations:'Universitet bilan hamkorlik qiluvchi tashkilotlar.',reports:uni?'Tashkilotlar qo‘ygan baholar va talabalarning kunlik hisobotlari.':'Talabalar yuborgan kunlik hisobotlar.'};
   const who=uni?'Universitet xodimi':orgs[session.org], whoId=uni?'UNI-001':'TAS-'+pad(session.org+1);
   const acts=uni?`<button class="btn btn-ghost btn-sm" data-refresh>${I('refresh')}Yangilash</button><button class="btn btn-primary btn-sm" data-add-student>${I('plus')}Talaba qo‘shish</button>`
     :`<button class="btn btn-ghost btn-sm" data-refresh>${I('refresh')}Yangilash</button>`;
@@ -486,6 +490,7 @@ function dashContent(uni,req,st){
         <section class="card"><div class="card-head"><h2>Talabalar</h2><button class="link" data-view="students">Barchasi ${I('arrow')}</button></div>${studentTable(state.students.slice(0,6),true)}</section>
         <div class="col">
           <section class="card"><div class="card-head"><h3>Holatlar taqsimoti</h3><span class="muted small">${total} talaba</span></div>${distribution(counts,total)}</section>
+          <section class="card"><div class="card-head"><h3>So‘nggi baholar</h3><button class="link" data-view="reports">Barchasi ${I('arrow')}</button></div>${reviewsList(state.reviews.slice(-4).reverse(),true)}</section>
           <section class="card"><div class="card-head"><h3>So‘nggi so‘rovlar</h3><button class="link" data-view="requests">Barchasi ${I('arrow')}</button></div>${activity(recent)}</section>
         </div>
       </div>`;
@@ -528,6 +533,19 @@ function dashContent(uni,req,st){
       return `<div class="row"><span class="dot" style="background:var(--green-soft);color:var(--green)">${I('building')}</span><div class="grow"><b>${esc(o)}</b><p>TAS-${pad(i+1)} · ${acc} amaliyotchi${pen?` · ${pen} so‘rov kutilmoqda`:''}</p></div><span class="chip ${acc?'green':'gray'}">${acc?'Faol':'Hamkor'}</span></div>`}).join('')}</div></section>`;
   }
   if(view==='reports'){
+    if(uni){
+      const avg=state.reviews.length?(state.reviews.reduce((a,r)=>a+Number(r.grade),0)/state.reviews.length).toFixed(1):'—';
+      return `<div class="kpis">
+        ${kpi('Qo‘yilgan baholar',state.reviews.length,'Barcha tashkilotlardan','star','var(--amber-soft)','var(--amber)')}
+        ${kpi('O‘rtacha baho',avg,'5 ballik tizimda','chart','var(--green-soft)','var(--green)')}
+        ${kpi('Kunlik hisobotlar',state.reports.length,'Talabalar yuborgan','file','var(--primary-soft)','var(--primary)')}
+        ${kpi('Berilgan vazifalar',state.tasks.length,'Tashkilotlar bergan','task','var(--violet-soft)','var(--violet)')}
+      </div>
+      <div class="grid">
+        <section class="card"><div class="card-head"><h2>Kunlik hisobotlar</h2></div>${reportsHTML(state.reports,false,true)}</section>
+        <section class="card"><div class="card-head"><h2>Baholar va taqrizlar</h2></div>${reviewsList(state.reviews.slice().reverse())}</section>
+      </div>`;
+    }
     return `<section class="card"><div class="card-head"><h2>Yuklangan hisobotlar</h2></div>${reportsHTML(state.reports.filter(r=>r.org===session.org),true)}</section>`;
   }
   return '';
@@ -560,9 +578,11 @@ function recentReports(reps){
 }
 function studentTable(arr,uni){
   if(!arr.length)return empty(uni?'Talaba topilmadi':'Hali amaliyotchi yo‘q',uni?'Qidiruv yoki filtrni o‘zgartirib ko‘ring.':'So‘rovlarni qabul qilganingizdan keyin shu yerda ko‘rinadi.','users');
-  return `<div class="table-wrap"><table><thead><tr><th>Talaba</th><th>Kafedra</th><th>${uni?'Holat':'Hisobotlar'}</th><th><span class="sr" style="position:absolute;left:-9999px">Amal</span></th></tr></thead><tbody>${arr.map(s=>{
+  return `<div class="table-wrap"><table><thead><tr><th>Talaba</th><th>Kafedra</th><th>${uni?'Holat':'Hisobotlar'}</th>${uni?'<th>Baho</th>':''}<th><span class="sr" style="position:absolute;left:-9999px">Amal</span></th></tr></thead><tbody>${arr.map(s=>{
     const reps=uni?0:state.reports.filter(r=>r.student===s.id&&r.org===session.org).length;
-    return `<tr><td><div class="who">${avatar(s.name,s.id)}<div><b>${esc(s.name)}</b><span>${s.id} · ${s.course}-kurs</span></div></div></td><td>${esc(s.dept)}</td><td>${uni?statusChip(studentStatus(s.id)):`<span class="chip ${reps?'blue':'gray'}">${reps} ta</span>`}</td>
+    const g=uni?avgGrade(s.id):null;
+    const whoHTML=`<div class="who">${avatar(s.name,s.id)}<div><b>${esc(s.name)}</b><span>${s.id} · ${s.course}-kurs</span></div></div>`;
+    return `<tr><td>${uni?`<button class="namebtn" data-detail="${s.id}" title="Talaba kartasini ochish">${whoHTML}</button>`:whoHTML}</td><td>${esc(s.dept)}</td><td>${uni?statusChip(studentStatus(s.id)):`<span class="chip ${reps?'blue':'gray'}">${reps} ta</span>`}</td>${uni?`<td>${g?`<span class="chip ${g>=4?'green':g>=3?'amber':'red'}">${g.toFixed(1)} / 5</span>`:'<span class="muted">—</span>'}</td>`:''}
     <td style="text-align:right">${uni?`<button class="btn btn-ghost btn-sm" data-send="${s.id}" aria-label="${esc(s.name)} uchun so‘rov yuborish">${I('send')}Yuborish</button>`:`<button class="btn btn-ghost btn-sm" data-manage="${s.id}">Boshqarish ${I('arrow')}</button>`}</td></tr>`}).join('')}</tbody></table></div>`;
 }
 function requestList(arr,uni){
@@ -571,12 +591,32 @@ function requestList(arr,uni){
     return `<div class="row">${avatar(s?.name||r.student,r.student)}<div class="grow"><b>${esc(s?.name||r.student)}</b><p>${r.student} · ${uni?esc(orgs[r.org]):esc(s?.dept||'')}${r.created?' · '+ago(r.created):''}</p></div>
     <div class="acts">${reqChip(r.status)}${!uni&&r.status==='pending'?`<button class="btn btn-green btn-sm" data-accept="${r.id}">${I('check')}Qabul qilish</button><button class="btn btn-danger btn-sm" data-reject="${r.id}">Rad etish</button>`:''}</div></div>`}).join('')}</div>`;
 }
-function reportsHTML(arr,canReview=false){
+function reportsHTML(arr,canReview=false,showStudent=canReview){
   if(!arr.length)return canReview?empty('Hisobotlar hali yo‘q','Talaba kunlik hisobot yuborgach, shu yerda “Tekshirish va baholash” tugmasi chiqadi. Hisobot kutmasdan ham amaliyotchiga baho qo‘yish mumkin.','file',`<div style="margin-top:14px"><button class="btn btn-ghost btn-sm" data-view="students">Amaliyotchilar ro‘yxati ${I('arrow')}</button></div>`)
     :empty('Hali hisobot yuborilmagan','Birinchi hisobotingizni yuqoridagi formadan yuboring.','file');
   return `<div class="list">${arr.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))||b.id-a.id).map(r=>{const review=state.reviews.find(x=>x.report_id===r.id),s=student(r.student);
-    return `<div class="row" style="align-items:flex-start">${canReview?avatar(s?.name||r.student,r.student):`<span class="dot" style="background:var(--primary-soft);color:var(--primary)">${I('file')}</span>`}<div class="grow">${canReview?`<b>${esc(s?.name||r.student)}</b> · `:''}<span class="muted small">${fmtDate(r.date)}</span><p class="report-text">${esc(r.text)}</p>${r.file?`<a class="filelink" href="${r.file}" download="${esc(r.filename)}">${I('download')}${esc(r.filename)}</a>`:''}</div>
-    <div class="acts">${review?`<span class="chip green">Baho: ${esc(review.grade)} / 5</span>`:canReview?`<button class="btn btn-primary btn-sm" data-report-review="${esc(r.student)}" data-report-id="${r.id}">Tekshirish va baholash</button>`:'<span class="chip amber">Tekshirilmoqda</span>'}</div></div>`}).join('')}</div>`;
+    return `<div class="row" style="align-items:flex-start">${showStudent?avatar(s?.name||r.student,r.student):`<span class="dot" style="background:var(--primary-soft);color:var(--primary)">${I('file')}</span>`}<div class="grow">${showStudent?`<b>${esc(s?.name||r.student)}</b> · `:''}<span class="muted small">${fmtDate(r.date)}${session?.type==='uni'?' · '+esc(orgs[r.org]):''}</span><p class="report-text">${esc(r.text)}</p>${r.has_file?`<button class="filelink" data-download="${r.id}">${I('download')}${esc(r.filename||'Fayl')}</button>`:''}</div>
+    <div class="acts">${review?`<span class="chip green">Baho: ${esc(review.grade)} / 5</span>`:canReview?`<button class="btn btn-primary btn-sm" data-report-review="${esc(r.student)}" data-report-id="${r.id}">Tekshirish va baholash</button>`:session?.type==='uni'?'<span class="chip gray">Baholanmagan</span>':'<span class="chip amber">Tekshirilmoqda</span>'}</div></div>`}).join('')}</div>`}
+function avgGrade(id){const rs=state.reviews.filter(r=>r.student===id);return rs.length?rs.reduce((a,r)=>a+Number(r.grade),0)/rs.length:0}
+const starsHTML=g=>`<span class="stars" aria-label="Baho ${g} / 5">${'★'.repeat(Number(g)||0)}${'☆'.repeat(5-(Number(g)||0))}</span>`;
+function reviewsList(arr,compact=false){
+  if(!arr.length)return empty('Hali baho qo‘yilmagan','Tashkilotlar talabalarni baholagach, shu yerda ko‘rinadi.','star');
+  return `<div class="list">${arr.map(r=>{const s=student(r.student),rep=r.report_id?state.reports.find(x=>x.id===r.report_id):null;
+    return `<div class="row" style="align-items:flex-start">${avatar(s?.name||r.student,r.student)}<div class="grow"><button class="namebtn" data-detail="${esc(r.student)}"><b>${esc(s?.name||r.student)}</b></button><p>${esc(orgs[r.org])}${rep?' · '+fmtDate(rep.date)+' hisoboti':''}</p>${!compact&&r.text?`<p class="report-text">${esc(r.text)}</p>`:''}</div><div class="acts" style="flex-direction:column;align-items:flex-end;gap:2px">${compact?'':starsHTML(r.grade)}<span class="chip ${r.grade>=4?'green':r.grade>=3?'amber':'red'}">${esc(r.grade)} / 5</span></div></div>`}).join('')}</div>`;
+}
+function studentDetailModal(id){
+  const s=student(id);if(!s)return;
+  const reqs=state.requests.filter(r=>r.student===id).slice().reverse(),tasks=state.tasks.filter(t=>t.student===id),reps=state.reports.filter(r=>r.student===id).slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))),revs=state.reviews.filter(r=>r.student===id),g=avgGrade(id),today=todayISO();
+  modal(`<div class="who">${avatar(s.name,s.id,'width:52px;height:52px;font-size:16px')}<div><h2 style="margin:0">${esc(s.name)}</h2><span>${s.id} · ${esc(s.dept)} · ${s.course}-kurs</span></div><span style="margin-left:auto">${statusChip(studentStatus(id))}</span></div>
+  <div class="kpis" style="grid-template-columns:repeat(3,minmax(0,1fr));margin:20px 0 0;gap:10px">
+    <div class="card kpi" style="padding:14px"><div class="t">Hisobotlar</div><b style="font-size:26px;margin:4px 0 0">${reps.length}</b></div>
+    <div class="card kpi" style="padding:14px"><div class="t">Vazifalar</div><b style="font-size:26px;margin:4px 0 0">${tasks.length}</b></div>
+    <div class="card kpi" style="padding:14px"><div class="t">O‘rtacha baho</div><b style="font-size:26px;margin:4px 0 0">${g?g.toFixed(1):'—'}</b></div></div>
+  <div class="dsec"><h3>So‘rovlar</h3>${reqs.length?reqs.map(r=>`<div class="dline"><span>${esc(orgs[r.org])}${r.created?` <span class="muted small">· ${ago(r.created)}</span>`:''}</span>${reqChip(r.status)}</div>`).join(''):'<p class="muted small">Hali so‘rov yuborilmagan.</p>'}</div>
+  <div class="dsec"><h3>Baholar va taqrizlar</h3>${revs.length?revs.slice().reverse().map(r=>`<div class="dline" style="align-items:flex-start"><div><b>${esc(orgs[r.org])}</b>${r.text?`<p class="report-text" style="margin:4px 0 0">${esc(r.text)}</p>`:''}</div><span class="chip ${r.grade>=4?'green':r.grade>=3?'amber':'red'}">${esc(r.grade)} / 5</span></div>`).join(''):'<p class="muted small">Hali baho qo‘yilmagan.</p>'}</div>
+  <div class="dsec"><h3>Vazifalar</h3>${tasks.length?tasks.map(t=>{const left=t.date?daysBetween(today,t.date):null;return `<div class="dline"><span>${esc(t.text)} <span class="muted small">· ${esc(orgs[t.org])}</span></span>${left===null?'<span class="chip gray">Muddatsiz</span>':left<0?`<span class="chip red">${fmtDate(t.date)}</span>`:`<span class="chip blue">${fmtDate(t.date)}</span>`}</div>`}).join(''):'<p class="muted small">Vazifa berilmagan.</p>'}</div>
+  <div class="dsec"><h3>Kunlik hisobotlar</h3>${reps.length?reps.map(r=>{const rv=state.reviews.find(x=>x.report_id===r.id);return `<div class="dline" style="align-items:flex-start"><div><b class="small">${fmtDate(r.date)}</b> <span class="muted small">· ${esc(orgs[r.org])}</span><p class="report-text" style="margin:4px 0 0">${esc(r.text)}</p>${r.has_file?`<button class="filelink" data-download="${r.id}">${I('download')}${esc(r.filename||'Fayl')}</button>`:''}</div>${rv?`<span class="chip green">${esc(rv.grade)} / 5</span>`:'<span class="chip gray">Baholanmagan</span>'}</div>`}).join(''):'<p class="muted small">Hali hisobot yuborilmagan.</p>'}</div>
+  <div class="modal-actions"><button class="btn btn-ghost" data-close>Yopish</button><button class="btn btn-primary" data-send="${esc(id)}">${I('send')}So‘rov yuborish</button></div>`,true);
 }
 function filteredStudents(){
   const q=(document.getElementById('search')?.value||'').toLowerCase().trim(),d=document.getElementById('dept')?.value||'',st=document.getElementById('statusSel')?.value||'';
@@ -643,11 +683,11 @@ function studentPage(){
 }
 
 /* ---------- Modals ---------- */
-function modal(content){
-  document.getElementById('modal').innerHTML=`<div class="modal-back" role="presentation"><section class="modal" role="dialog" aria-modal="true">${content}</section></div>`;
+function modal(content,wide=false){
+  document.getElementById('modal').innerHTML=`<div class="modal-back" role="presentation"><section class="modal${wide?' wide':''}" role="dialog" aria-modal="true">${content}</section></div>`;
   setTimeout(()=>document.querySelector('.modal input,.modal select,.modal textarea,.modal button')?.focus(),30);
 }
-function closeModal(){document.getElementById('modal').innerHTML=''}
+function closeModal(){document.getElementById('modal').innerHTML='';if(pendingSync)setTimeout(syncLiveState,0)}
 function addStudentModal(){
   modal(`<h2>Yangi talaba qo‘shish</h2><p class="muted">ID va bir martalik vaqtinchalik parol avtomatik beriladi.</p><form id="studentForm"><label for="studentname">Talabaning F.I.Sh.</label><input id="studentname" name="name" maxlength="100" required><label for="studentdept">Kafedra</label><select id="studentdept" name="dept" required>${depts.map(d=>`<option>${esc(d)}</option>`).join('')}</select><label for="studentcourse">Kurs</label><select id="studentcourse" name="course" required>${[1,2,3,4,5,6].map(c=>`<option value="${c}">${c}-kurs</option>`).join('')}</select><div class="modal-actions"><button type="button" class="btn btn-ghost" data-close>Bekor qilish</button><button class="btn btn-primary">Talabani qo‘shish</button></div></form>`);
 }
@@ -694,7 +734,7 @@ function show(){session.type==='report'?studentPage():dashboard()}
 document.addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;
   try{
-    if(b.dataset.go==='home'){if(session)await api('logout').catch(()=>{});firstRender=true;document.body.classList.remove('no-anim');home();window.scrollTo(0,0);return}
+    if(b.dataset.go==='home'){stopLive();if(session)await api('logout').catch(()=>{});firstRender=true;document.body.classList.remove('no-anim');home();window.scrollTo(0,0);return}
     if(b.dataset.scroll){document.getElementById(b.dataset.scroll)?.scrollIntoView({behavior:'smooth'});return}
     if(b.dataset.login){login(b.dataset.login);window.scrollTo(0,0);return}
     if(b.dataset.view){await refresh();view=b.dataset.view;if(view!=='students')statusFilter='';dashboard();window.scrollTo(0,0);return}
@@ -703,6 +743,8 @@ document.addEventListener('click',async e=>{
     if(b.hasAttribute('data-close')){closeModal();return}
     if(b.hasAttribute('data-add-student')){addStudentModal();return}
     if(b.dataset.send){await refresh();sendModal(b.dataset.send);return}
+    if(b.dataset.detail){await refresh();studentDetailModal(b.dataset.detail);return}
+    if(b.dataset.download){b.disabled=true;try{const d=await api('file',{id:Number(b.dataset.download)});const a=document.createElement('a');a.href=d.file;a.download=d.filename||'fayl';document.body.appendChild(a);a.click();a.remove()}finally{b.disabled=false}return}
     if(b.dataset.manage)manageModal(b.dataset.manage);
     if(b.dataset.task)taskModal(b.dataset.task);
     if(b.dataset.review)reviewModal(b.dataset.review);
@@ -736,7 +778,7 @@ document.addEventListener('submit',async e=>{
   if(btn)btn.disabled=true;
   try{
     if(form==='passwordForm'){await api('password',{old:fd.get('old'),next:fd.get('next')});closeModal();notice='Parol o‘zgartirildi.';show()}
-    if(form==='loginForm'){const data=await api('login',{id:fd.get('id'),password:fd.get('password'),type:loginType});session=data.session;state=data.state;view='overview';searchQuery='';statusFilter='';firstRender=true;document.body.classList.remove('no-anim');show();window.scrollTo(0,0)}
+    if(form==='loginForm'){const data=await api('login',{id:fd.get('id'),password:fd.get('password'),type:loginType});session=data.session;state=data.state;view='overview';startLive();searchQuery='';statusFilter='';firstRender=true;document.body.classList.remove('no-anim');show();window.scrollTo(0,0)}
     if(form==='studentForm'){const data=await api('student',{name:fd.get('name'),dept:fd.get('dept'),course:Number(fd.get('course'))});state=data.state;view='students';dashboard();createdStudentModal(data.student)}
     if(form==='sendForm'){const data=await api('request',{student:f.dataset.id,org:Number(fd.get('org'))});state=data.state;closeModal();notice='So‘rov tashkilotga yuborildi. Tashkilot sahifasida qabul qilish uchun yangi so‘rov avtomatik ko‘rinadi.';dashboard()}
     if(form==='taskForm'){const data=await api('task',{student:f.dataset.id,text:fd.get('text'),date:fd.get('date')});state=data.state;closeModal();notice='Vazifa saqlandi.';dashboard()}
@@ -763,18 +805,26 @@ window.addEventListener('scroll',()=>{
 },{passive:true});
 
 /* Live sync: skip while a modal is open or the user is typing */
-let stateSyncing=false;
+let stateSyncing=false,pendingSync=false,live=null;
+/* Instant updates: the server pushes a "change" event after every write; polling below is only a fallback. */
+function startLive(){
+  stopLive();
+  if(!window.EventSource)return;
+  live=new EventSource('/api/events');
+  live.onmessage=()=>syncLiveState();
+}
+function stopLive(){if(live){live.close();live=null}}
 async function syncLiveState(){
   const a=document.activeElement;
-  if(!session||document.hidden||stateSyncing||document.getElementById('modal').innerHTML.trim())return;
-  if(a&&['INPUT','TEXTAREA','SELECT'].includes(a.tagName))return;
-  if((document.getElementById('reptext')?.value||'').trim())return;
-  stateSyncing=true;const activeSession=session;
+  if(!session||document.hidden)return;
+  if(stateSyncing||document.getElementById('modal').innerHTML.trim()||(a&&['INPUT','TEXTAREA','SELECT'].includes(a.tagName))||(document.getElementById('reptext')?.value||'').trim()){pendingSync=true;return}
+  pendingSync=false;stateSyncing=true;const activeSession=session;
   try{if(await refresh()&&session===activeSession)show()}
   catch(err){if(session===activeSession){notice='Ma’lumotlarni yangilab bo‘lmadi: '+err.message;show()}}
   finally{stateSyncing=false}
 }
 setInterval(syncLiveState,5000);
+document.addEventListener('focusout',()=>{if(pendingSync)setTimeout(syncLiveState,150)});
 window.addEventListener('focus',syncLiveState);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncLiveState()});
 home();
