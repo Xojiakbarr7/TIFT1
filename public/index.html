@@ -504,6 +504,79 @@ tbody tr:nth-child(2){animation-delay:.03s}tbody tr:nth-child(3){animation-delay
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}.reveal-pre{opacity:1;transform:none}}
 @media(max-width:640px){#live{right:12px;bottom:12px}#toasts{right:12px;bottom:54px}}
 .reveal-pre{animation:none!important}
+
+/* ================= YORQINROQ RANGLAR VA KUCHLIROQ HARAKAT ================= */
+body{background:
+  radial-gradient(900px 520px at 105% -8%,rgba(33,102,224,.16),transparent 60%),
+  radial-gradient(760px 520px at -8% 108%,rgba(33,160,69,.14),transparent 60%),
+  radial-gradient(600px 420px at 60% 50%,rgba(139,107,234,.07),transparent 65%),
+  linear-gradient(180deg,#f1f5fc,#eef3f9);background-attachment:fixed}
+.main{position:relative}
+.main::before{content:"";position:fixed;z-index:-1;width:520px;height:520px;right:-140px;top:20%;border-radius:50%;background:radial-gradient(circle,rgba(33,102,224,.12),transparent 65%);animation:float 18s ease-in-out infinite;pointer-events:none}
+.dash-head h1,.sec-h h2{background:linear-gradient(100deg,#0a1728 0%,#123a7a 45%,#1d8f45 100%);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 10s ease-in-out infinite alternate}
+.hello h1{background:linear-gradient(90deg,#fff,#c9f7d6,#fff);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 6s linear infinite}
+
+/* KPI: rangli chiziq, yorug‘lik va gradient raqam */
+.kpi{border-top:0;background:linear-gradient(160deg,#fff 55%,color-mix(in srgb,var(--kb,#e8f0fd) 70%,#fff))}
+.kpi::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:linear-gradient(90deg,var(--k,#2166e0),color-mix(in srgb,var(--k,#2166e0) 40%,#fff));transform-origin:left;animation:growX 1s var(--ease) .3s backwards}
+.kpi::after{background:radial-gradient(circle,color-mix(in srgb,var(--k,#2166e0) 22%,transparent),transparent 70%);width:170px;height:170px}
+.kpi b{background:linear-gradient(135deg,#0a1728,var(--k,#2166e0));-webkit-background-clip:text;background-clip:text;color:transparent}
+.kpi .kic{box-shadow:0 8px 18px -8px var(--k,#2166e0)}
+.kpi:hover{box-shadow:0 24px 50px -18px color-mix(in srgb,var(--k,#2166e0) 55%,transparent)}
+
+/* Kartalar: rangli chegarali yorug‘lik */
+.card{position:relative}
+.card-head h2::after,.card-head h3::after{content:"";display:block;width:34px;height:3px;border-radius:3px;margin-top:8px;background:linear-gradient(90deg,var(--primary),var(--green));transform-origin:left;animation:growX .9s var(--ease) .35s backwards}
+.card:not(.kpi):hover{box-shadow:0 22px 50px -22px rgba(33,102,224,.35);border-color:#c8d7ee}
+
+/* Yon panel: rangli ikonalar va kuchliroq faol holat */
+.navbtn .ico{transition:transform .4s var(--spring),color .3s}
+.navbtn:hover .ico{transform:scale(1.15) rotate(-6deg);color:#8fb8ff}
+.navbtn.active{background:linear-gradient(90deg,rgba(111,220,140,.22),rgba(33,102,224,.12) 70%,transparent);box-shadow:inset 3px 0 0 var(--green-light),0 10px 26px -12px rgba(111,220,140,.55)}
+.navbtn.active:not(:has(.cnt))::after{content:"";position:absolute;right:12px;width:7px;height:7px;border-radius:50%;background:var(--green-light);box-shadow:0 0 12px var(--green-light);animation:pulse 2s infinite}
+.navbtn .cnt{background:linear-gradient(135deg,#34c35f,#1d9440)}
+.sidebar .logo-pill{box-shadow:0 10px 30px -10px rgba(0,0,0,.5);transition:transform .5s var(--spring)}.sidebar .logo-pill:hover{transform:scale(1.04) rotate(-1deg)}
+
+/* Chiplar, avatarlar */
+.chip.green{background:linear-gradient(135deg,#e2f8e8,#d2f3dc);box-shadow:inset 0 0 0 1px rgba(33,160,69,.18)}
+.chip.blue{background:linear-gradient(135deg,#e7f0fe,#d9e7fd);box-shadow:inset 0 0 0 1px rgba(33,102,224,.18)}
+.chip.amber{background:linear-gradient(135deg,#fdf3df,#fbe9c6);box-shadow:inset 0 0 0 1px rgba(183,121,31,.2)}
+.chip.red{background:linear-gradient(135deg,#fdecec,#fadcdc);box-shadow:inset 0 0 0 1px rgba(197,59,59,.18)}
+.chip.violet{background:linear-gradient(135deg,#f1ecff,#e5dcff);box-shadow:inset 0 0 0 1px rgba(107,70,193,.2)}
+.chip.amber::before{animation:blink 1.6s ease-in-out infinite}
+.avatar{background-image:linear-gradient(135deg,rgba(255,255,255,.28),rgba(0,0,0,.08))!important;background-blend-mode:overlay}
+tbody tr{position:relative}
+tbody tr td:first-child{box-shadow:inset 0 0 0 transparent;transition:box-shadow .3s}
+tbody tr:hover td:first-child{box-shadow:inset 3px 0 0 var(--primary)}
+.row{transition:background .25s,transform .35s var(--spring)}.row:hover{background:linear-gradient(90deg,#f3f7fe,transparent);transform:translateX(3px)}
+.dot{transition:transform .4s var(--spring)}.row:hover .dot{transform:scale(1.1) rotate(-6deg)}
+
+/* Asosiy tugmaga e’tibor tortuvchi yorug‘lik */
+.dash-head .btn-primary{animation:glow 3.2s ease-in-out infinite}
+.btn-primary{background:linear-gradient(135deg,#3f86ff,#1f5fd4 60%,#2a4fd0)}
+.btn-green{background:linear-gradient(135deg,#36cc64,#1d9440)}
+
+/* Daftarcha kartasi */
+.diary-card{background:linear-gradient(120deg,#f4efff 0%,#fff 45%,#eef5ff 100%);border-color:#d9cbfb}
+.diary-card.ready{background:linear-gradient(120deg,#efe7ff,#fff 50%,#e9fbef);border-color:#c9b6fa;box-shadow:0 24px 50px -26px rgba(107,70,193,.55)}
+.diary-card .dico{background:linear-gradient(135deg,#8b6bea,#5b36b8)}
+.dstats{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.dstat{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:12px;background:rgba(255,255,255,.75);border:1px solid #e5dcfb;transition:transform .35s var(--spring),box-shadow .3s}
+.dstat:hover{transform:translateY(-2px);box-shadow:0 10px 20px -12px rgba(107,70,193,.5)}
+.dstat span{color:var(--violet);display:grid}.dstat .ico{width:16px;height:16px}
+.dstat b{font:600 17px var(--display);color:var(--ink)}.dstat small{color:var(--muted);font-size:12.5px}
+.dsteps{display:grid;gap:10px;margin-top:16px}
+.dsteps>div{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:14px;background:linear-gradient(135deg,#f7f4ff,#fff);border:1px solid #ebe4fd;animation:rowIn .5s var(--ease) backwards}
+.dsteps>div:nth-child(2){animation-delay:.07s}.dsteps>div:nth-child(3){animation-delay:.14s}.dsteps>div:nth-child(4){animation-delay:.21s}
+.dsteps b{flex:none;width:28px;height:28px;border-radius:9px;display:grid;place-items:center;color:#fff;font:600 13px var(--display);background:linear-gradient(135deg,#8b6bea,#5b36b8)}
+.dsteps span{font-size:14px;color:#3a4a5f}.dsteps strong{color:var(--ink)}
+
+/* Kirish paydo bo‘lishi kuchliroq */
+.kpi,.card,.role,.step{animation:riseBig .8s var(--ease) backwards}
+@keyframes riseBig{from{opacity:0;transform:translateY(28px) scale(.97);filter:blur(4px)}to{opacity:1;transform:none;filter:none}}
+@keyframes glow{0%,100%{box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 8px 20px -6px rgba(33,102,224,.55)}50%{box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 10px 30px -4px rgba(63,134,255,.85)}}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+.no-anim .kpi::before,.no-anim .card-head h2::after,.no-anim .card-head h3::after,.no-anim .dsteps>div{animation:none!important}
 </style>
 </head>
 <body>
@@ -681,7 +754,7 @@ function dashboard(){
   const names={overview:'Umumiy ko‘rinish',students:uni?'Talabalar':'Amaliyotchilar',requests:uni?'Yuborilgan so‘rovlar':'Kelgan so‘rovlar',organizations:'Hamkor tashkilotlar',reports:uni?'Hisobotlar va baholar':'Kunlik hisobotlar',finals:uni?'Yakuniy baholar':'Yakuniy baholash',teachers:'O‘qituvchilar — amaliyot rahbarlari',users:'Foydalanuvchilar va ruxsatlar'};
   const subs={overview:uni?'Amaliyot jarayonini bir joyda kuzating.':'Amaliyotchilar bilan ishni bir joyda boshqaring.',students:uni?'Ro‘yxatni yuklang, talabalarni belgilang va tashkilot hamda o‘qituvchiga biriktiring.':'Qabul qilingan amaliyotchilarga vazifa bering va baholang.',requests:uni?'Tashkilotlarga yuborilgan barcha yo‘llanmalar.':'Universitetdan kelgan amaliyot so‘rovlari.',organizations:'Universitet bilan hamkorlik qiluvchi tashkilotlar.',reports:uni?'Tashkilotlar qo‘ygan baholar va talabalarning kunlik hisobotlari.':'Talabalar yuborgan kunlik hisobotlar.',finals:uni?'Amaliyot yakunida tashkilotlar qo‘ygan 100 ballik umumiy baholar.':'Amaliyot oxirida har bir amaliyotchini 5 mezon bo‘yicha baholang.',teachers:'Talabalarga biriktiriladigan universitet o‘qituvchilari.',users:'Xodimlar hisoblarini yarating va parollarni tiklang.'};
   const who=uni?(session.name||(admin?'Super administrator':'Universitet xodimi')):orgs[session.org], whoId=uni?session.id:'TAS-'+pad(session.org+1);
-  const acts=uni?`<button class="btn btn-ghost btn-sm" data-refresh>${I('refresh')}Yangilash</button><button class="btn btn-ghost btn-sm" data-add-student>${I('plus')}Talaba qo‘shish</button><button class="btn btn-primary btn-sm" data-import>${I('sheet')}Ro‘yxatni yuklash</button>`
+  const acts=uni&&['overview','students'].includes(view)?`<button class="btn btn-ghost btn-sm" data-refresh>${I('refresh')}Yangilash</button><button class="btn btn-ghost btn-sm" data-add-student>${I('plus')}Talaba qo‘shish</button><button class="btn btn-primary btn-sm" data-import>${I('sheet')}Ro‘yxatni yuklash</button>`
     :`<button class="btn btn-ghost btn-sm" data-refresh>${I('refresh')}Yangilash</button>`;
   app.innerHTML=`<div class="dash"><aside class="sidebar">
     <span class="logo-pill"><img src="${LOGO}" alt="TIFT universiteti"></span>
@@ -701,7 +774,7 @@ function dashboard(){
 }
 function greeting(){const h=new Date().getHours();return h<12?'Xayrli tong 👋':h<18?'Xayrli kun 👋':'Xayrli kech 👋'}
 function kpi(label,value,sub,icon,bg,fg,alert=false){
-  return `<div class="card kpi${alert?' alert':''}"><div class="t">${label}<span class="kic" style="background:${bg};color:${fg}">${I(icon)}</span></div><b>${value}</b><small>${sub}</small></div>`;
+  return `<div class="card kpi${alert?' alert':''}" style="--k:${fg};--kb:${bg}"><div class="t">${label}<span class="kic" style="background:${bg};color:${fg}">${I(icon)}</span></div><b>${value}</b><small>${sub}</small></div>`;
 }
 function dashContent(uni,req,st){
   if(view==='overview'){
@@ -920,6 +993,8 @@ function assignPeriodHTML(list){
 }
 
 /* ---------- Amaliyot daftarchasi ---------- */
+const diaryInfo=s=>{const reps=state.reports.filter(r=>r.student===s.id),rv=state.reviews.filter(r=>r.student===s.id),st=periodState(periodFor(s));return {reps:reps.length,files:reps.filter(r=>r.has_file).length,graded:reps.filter(r=>rv.some(x=>x.report_id===r.id)).length,tasks:state.tasks.filter(x=>x.student===s.id).length,fin:(state.finals||[]).some(f=>f.student===s.id),st,ready:st.key==='ended'||(state.finals||[]).some(f=>f.student===s.id)}};
+const diaryStatus=s=>{const d=diaryInfo(s);return `${d.ready?'<span class="chip violet">Tayyor</span>':'<span class="chip blue">To‘planmoqda</span>'} <span class="muted small">${d.reps} ta qayd · ${d.files} ta fayl</span>`};
 const diaryOpen=s=>{if(!s)return false;if(isStaff()||session?.type==='org')return true;const st=periodState(periodFor(s));return st.key==='ended'||(state.finals||[]).some(f=>f.student===s.id)};
 const safeName=n=>String(n||'fayl').replace(/[\\/:*?"<>|\u0000-\u001f]+/g,'_').replace(/\s+/g,'_').slice(0,80);
 const dataUrlBytes=u=>{const b=atob(String(u).split(',')[1]||'');const a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a};
@@ -973,7 +1048,7 @@ function makeZip(files){
 function downloadBlob(blob,filename){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
 function diaryModal(id){
   const s=student(id);if(!s)return;
-  if(!diaryOpen(s)){const st=periodState(periodFor(s));modal(`<h2>Amaliyot daftarchasi</h2><p class="muted">Daftarcha amaliyot tugagach tayyor bo‘ladi${st.key==='active'?` — ${st.left} kun qoldi`:''}. Shu vaqtgacha har kuni bajargan ishingizni yuklab boring.</p><div class="modal-actions"><button class="btn btn-primary" data-close>Tushunarli</button></div>`);return}
+  if(!diaryOpen(s)){const st=periodState(periodFor(s));const d=diaryInfo(s);modal(`<h2>Amaliyot daftarchasi</h2><p class="muted">Daftarcha amaliyot tugagach tayyor bo‘ladi${st.key==='active'?` — ${st.left} kun qoldi`:''}. Shu vaqtgacha har kuni bajargan ishingizni yuklab boring: hammasi o‘zi daftarchaga yig‘iladi.</p><div class="dsteps"><div><b>1</b><span><strong>Titul varag‘i</strong> — F.I.Sh., kafedra, tashkilot, rahbar, amaliyot muddati</span></div><div><b>2</b><span><strong>Kunlik ishlar</strong> — har bir kun yozgan hisobotingiz, rasmlar va tashkilot qo‘ygan baho</span></div><div><b>3</b><span><strong>Vazifalar</strong> — tashkilot bergan topshiriqlar</span></div><div><b>4</b><span><strong>Yakuniy baho</strong> — 5 mezon bo‘yicha 100 ballik natija va imzo joylari</span></div></div><div class="dstats" style="margin-top:16px"><div class="dstat"><b>${d.reps}</b><small>kunlik qayd</small></div><div class="dstat"><b>${d.files}</b><small>ilova fayl</small></div><div class="dstat"><b>${d.graded}</b><small>baholangan</small></div><div class="dstat"><b>${d.tasks}</b><small>vazifa</small></div></div><p class="muted small" style="margin:14px 0 0">Tayyor bo‘lgach: PDF (chop etish), Word (.doc) yoki barcha fayllar bilan ZIP.</p><div class="modal-actions"><button class="btn btn-primary" data-close>Tushunarli</button></div>`);return}
   const d=diaryData(id),nf=d.reps.filter(r=>r.has_file).length;
   modal(`<h2>Amaliyot daftarchasi</h2><p class="muted">${esc(s.name)} · ${d.reps.length} ta kunlik qayd${nf?` · ${nf} ta ilova fayl`:''}. Daftarchada titul varag‘i, kunlik ishlar va ularning baholari, vazifalar, yakuniy baho hamda imzo joylari bo‘ladi.</p>
   <div class="choice three"><button data-diary="print" data-id="${esc(id)}"><span class="dot">${I('file')}</span>Ko‘rish va PDF sifatida saqlash</button><button data-diary="word" data-id="${esc(id)}"><span class="dot" style="background:var(--primary-soft);color:var(--primary)">${I('download')}</span>Word (.doc) yuklab olish</button><button data-diary="zip" data-id="${esc(id)}"><span class="dot" style="background:var(--green-soft);color:var(--green)">${I('briefcase')}</span>Hammasi bitta ZIP’da: daftarcha + barcha fayllar</button></div>
@@ -1307,7 +1382,7 @@ function studentDetailModal(id){
     <div class="card kpi" style="padding:14px"><div class="t">Hisobotlar</div><b style="font-size:26px;margin:4px 0 0">${reps.length}</b></div>
     <div class="card kpi" style="padding:14px"><div class="t">Vazifalar</div><b style="font-size:26px;margin:4px 0 0">${tasks.length}</b></div>
     <div class="card kpi" style="padding:14px"><div class="t">O‘rtacha baho</div><b style="font-size:26px;margin:4px 0 0">${g?g.toFixed(1):'—'}</b></div></div>
-  <div class="dsec"><div class="dline"><span class="muted">Login</span><span class="login-chip">${esc(s.login||s.id)}</span></div><div class="dline"><span class="muted">Amaliyot rahbari</span><b>${teacher(s.teacher)?esc(teacher(s.teacher).name):'<span class="muted">Biriktirilmagan</span>'}</b></div><div class="dline"><span class="muted">Amaliyot muddati</span><b>${periodText(periodFor(s))}</b></div>${Object.entries(extraOf(s)).map(([k,v])=>`<div class="dline"><span class="muted">${esc(k)}</span><span>${esc(v)}</span></div>`).join('')}</div>
+  <div class="dsec"><div class="dline"><span class="muted">Login</span><span class="login-chip">${esc(s.login||s.id)}</span></div><div class="dline"><span class="muted">Amaliyot rahbari</span><b>${teacher(s.teacher)?esc(teacher(s.teacher).name):'<span class="muted">Biriktirilmagan</span>'}</b></div><div class="dline"><span class="muted">Amaliyot muddati</span><b>${periodText(periodFor(s))}</b></div><div class="dline"><span class="muted">Amaliyot daftarchasi</span><span>${diaryStatus(s)}</span></div>${Object.entries(extraOf(s)).map(([k,v])=>`<div class="dline"><span class="muted">${esc(k)}</span><span>${esc(v)}</span></div>`).join('')}</div>
   ${(state.finals||[]).some(f=>f.student===id)?`<div class="dsec"><h3>Yakuniy baho</h3>${state.finals.filter(f=>f.student===id).map(finalCardHTML).join('')}</div>`:''}
   <div class="dsec"><h3>So‘rovlar</h3>${reqs.length?reqs.map(r=>`<div class="dline"><span>${esc(orgs[r.org])}${r.created?` <span class="muted small">· ${ago(r.created)}</span>`:''}</span>${reqChip(r.status)}</div>`).join(''):'<p class="muted small">Hali so‘rov yuborilmagan.</p>'}</div>
   <div class="dsec"><h3>Baholar va taqrizlar</h3>${revs.length?revs.slice().reverse().map(r=>`<div class="dline" style="align-items:flex-start"><div><b>${esc(orgs[r.org])}</b>${r.text?`<p class="report-text" style="margin:4px 0 0">${esc(r.text)}</p>`:''}</div><span class="chip ${r.grade>=4?'green':r.grade>=3?'amber':'red'}">${esc(r.grade)} / 5</span></div>`).join(''):'<p class="muted small">Hali baho qo‘yilmagan.</p>'}</div>
@@ -1350,7 +1425,10 @@ function studentPage(){
   const per=periodFor(s),pst=periodState(per,today),canDiary=diaryOpen(s);
   const minDate=per.start||'',maxDate=per.end&&per.end<today?per.end:today;
   const periodLine=per.start?`<div class="small" style="margin-top:10px;color:rgba(255,255,255,.78)">${I('calendar')} Amaliyot: ${esc(periodText(per))}${pst.key==='active'?` · ${pst.passed}-kun, ${pst.left} kun qoldi`:pst.key==='before'?` · ${pst.days} kundan keyin boshlanadi`:' · yakunlangan'}</div>${pst.key==='active'?`<div class="progress" role="img" aria-label="Amaliyot ${pst.pct}% o‘tdi"><i style="width:${pst.pct}%"></i></div>`:''}`:'';
-  const diaryCard=canDiary&&(reports.length||fin)?`<section class="card diary-card"><span class="dico">${I('file')}</span><div class="grow"><h2>Amaliyot daftarchangiz tayyor</h2><p>${reports.length} ta yuklagan ishingiz, baholar va yakuniy natija bitta daftarchaga jamlandi. PDF, Word yoki barcha fayllar bilan ZIP qilib yuklab oling.</p></div><button class="btn btn-primary" data-diary-open="${s.id}">${I('download')}Daftarchani olish</button></section>`:'';
+  const di=diaryInfo(s),showDiary=accepted.length||reports.length;
+  const dstat=(n,l,ic)=>`<div class="dstat"><span>${I(ic)}</span><b>${n}</b><small>${l}</small></div>`;
+  const diaryCard=!showDiary?'':canDiary?`<section class="card diary-card ready"><span class="dico">${I('file')}</span><div class="grow"><div class="eyebrow" style="color:var(--violet)">Amaliyot daftarchasi</div><h2>Daftarchangiz tayyor</h2><p>${reports.length} ta yuklagan ishingiz, baholar va yakuniy natija bitta daftarchaga jamlandi. PDF, Word yoki barcha fayllar bilan ZIP qilib yuklab oling.</p><div class="dstats">${dstat(di.reps,'kunlik qayd','file')}${dstat(di.files,'ilova fayl','up')}${dstat(di.graded,'baholangan','star')}${dstat(di.tasks,'vazifa','task')}</div></div><button class="btn btn-primary" data-diary-open="${s.id}">${I('download')}Daftarchani olish</button></section>`
+    :`<section class="card diary-card"><span class="dico">${I('file')}</span><div class="grow"><div class="eyebrow" style="color:var(--violet)">Amaliyot daftarchasi</div><h2>Daftarchangiz to‘planmoqda</h2><p>Har kuni yuklagan ishlaringiz, fayllaringiz va olgan baholaringiz avtomatik ravishda daftarchaga yig‘ilib boradi. ${pst.key==='active'?`Amaliyot ${fmtDate(per.end)} da tugaydi (${pst.left} kun qoldi) —`:per.end?`Amaliyot ${fmtDate(per.end)} da tugagach,`:'Amaliyot tugagach,'} tayyor daftarchani PDF, Word yoki ZIP qilib yuklab olasiz.</p><div class="dstats">${dstat(di.reps,'kunlik qayd','file')}${dstat(di.files,'ilova fayl','up')}${dstat(di.graded,'baholangan','star')}${dstat(di.tasks,'vazifa','task')}</div></div><button class="btn btn-ghost" data-diary-open="${s.id}">${I('info')}Daftarcha nima?</button></section>`;
   app.innerHTML=`<header class="stop"><div class="stop-in"><img src="${LOGO}" alt="TIFT universiteti logosi">
     <nav class="tnav" aria-label="Sahifa bo‘limlari"><a href="#bugun" class="on">Bugungi hisobot</a><a href="#vazifalar">Vazifalar</a><a href="#baholar">Baholar</a><a href="#tarix">Tarix</a></nav>
     <div class="suser"><div class="nm"><b>${esc(s.name)}</b><span>${s.id}</span></div>${avatar(s.name,s.id)}
@@ -1452,7 +1530,7 @@ document.addEventListener('click',async e=>{
     if(b.dataset.scroll){document.getElementById(b.dataset.scroll)?.scrollIntoView({behavior:'smooth'});return}
     if(b.dataset.login){login(b.dataset.login);window.scrollTo(0,0);return}
     if(b.dataset.view){await refresh();view=b.dataset.view;if(view!=='students')statusFilter='';dashboard();window.scrollTo(0,0);return}
-    if(b.hasAttribute('data-refresh')){await refresh();notice='Ma’lumotlar yangilandi.';show();return}
+    if(b.hasAttribute('data-refresh')){const ch=await refresh();show();toast(ch?'Ma’lumotlar yangilandi':'Hammasi dolzarb',ch?'Eng so‘nggi ma’lumotlar yuklandi.':'Yangi o‘zgarish yo‘q.','green','check');return}
     if(b.hasAttribute('data-password')){passwordModal();return}
     if(b.hasAttribute('data-close')){closeModal();return}
     if(b.hasAttribute('data-add-student')){addStudentModal();return}
