@@ -42,11 +42,20 @@ keyingina hisobot yuklay oladi. Parolini unutgan talabaning parolini super
 administrator «Foydalanuvchilar» bo'limida 123456 ga qaytaradi.
 
 2.1. YANGI IMKONIYATLAR
-- Ro'yxatni yuklash: Talabalar -> «Ro'yxatni yuklash». Excel (.xlsx) yoki CSV
-  fayl, yoki Excel'dan nusxalab joylashtirilgan jadval. Ustunlar (F.I.Sh.,
-  Kafedra, Kurs yoki alohida Familiya/Ism/Otasining ismi) avtomatik aniqlanadi,
-  xato va takroriy qatorlar oldindan ko'rsatiladi. Yakunda loginlar ro'yxatini
-  CSV qilib yuklab olish mumkin.
+- Ro'yxatni yuklash: Talabalar -> «Ro'yxatni yuklash». Istalgan jadval fayli:
+  Excel (.xlsx, .xls), LibreOffice (.ods), Word (.docx) jadvali, CSV/TXT,
+  yoki Excel'dan nusxalab joylashtirilgan jadval. Faqat F.I.Sh. majburiy:
+  kafedra va kurs so'ralmaydi, jadvalda nima bo'lsa shu o'tadi; qolgan
+  ustunlar (guruh, telefon va h.k.) talaba profilida saqlanadi. Yakunda
+  loginlar ro'yxatini CSV qilib yuklab olish mumkin. PDF va eski .doc
+  fayldan o'qib bo'lmaydi - jadvalni nusxalab joylashtiring.
+- Amaliyot muddati: universitet xodimi umumiy muddatni (qachondan qachongacha,
+  necha oy) belgilaydi; biriktirishda alohida talabalarga o'z muddatini
+  berish mumkin. Muddatdan tashqari kunlik hisobot qabul qilinmaydi.
+- Amaliyot daftarchasi: amaliyot tugagach talaba (shuningdek universitet va
+  tashkilot) barcha yuklangan ishlar, baholar va yakuniy natijani bitta
+  daftarchaga jamlab oladi: PDF (chop etish), Word (.doc) yoki barcha ilova
+  fayllar bilan ZIP.
 - Belgilash (Select): talabalar jadvalida katakchalar bilan bir nechta
   talabani belgilab, ularni birdaniga tashkilot va o'qituvchiga biriktirish.
 - O'qituvchilar: amaliyot rahbarlari ro'yxati; talabaga rahbar biriktiriladi.

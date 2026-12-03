@@ -282,6 +282,14 @@ tbody tr.picked{background:#f2f7ff}tbody tr.picked:hover{background:#eaf2ff}
 .modal.xwide{width:min(100%,880px)}
 .login-chip{font-family:ui-monospace,Consolas,monospace;font-size:13px;background:var(--bg);border-radius:8px;padding:2px 8px;white-space:nowrap}
 .force{max-width:480px;margin:0 auto}
+.period-card{display:flex;align-items:center;gap:14px;padding:16px 20px;margin-bottom:20px;flex-wrap:wrap}
+.period-card .grow{flex:1;min-width:220px}.period-card p{margin:2px 0 0;font-size:13.5px;color:var(--muted)}
+.pgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.progress{height:8px;border-radius:99px;background:rgba(255,255,255,.15);overflow:hidden;margin-top:10px;max-width:420px}.progress i{display:block;height:100%;background:var(--green-light);border-radius:99px}
+.diary-card{display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding:22px 24px;margin-bottom:20px;background:linear-gradient(135deg,#f6f2ff,#fff);border-color:#ddd0fb}
+.diary-card .dico{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;background:var(--violet);color:#fff;flex:none}
+.diary-card .grow{flex:1;min-width:220px}.diary-card h2{font-size:19px}.diary-card p{margin:4px 0 0;color:var(--muted);font-size:14px}
+@media(max-width:640px){.pgrid{grid-template-columns:1fr}}
 @media(max-width:640px){.choice.three{grid-template-columns:1fr}.bulk{margin:0 16px 12px}.crit{grid-template-columns:1fr 80px}}
 
 /* Responsive */
@@ -346,6 +354,9 @@ const student=id=>state.students.find(s=>s.id===id);
 const teacher=id=>(state.teachers||[]).find(t=>t.id===id);
 const isStaff=()=>!!session&&(session.type==='uni'||session.type==='admin');
 const DEFAULT_PASSWORD='123456';
+const courseTxt=c=>Number(c)?`${c}-kurs`:'';
+const sInfo=(s,withId=true)=>[withId?s.id:'',s.dept,courseTxt(s.course)].filter(Boolean).map(esc).join(' · ');
+const extraOf=s=>{try{return s.extra?JSON.parse(s.extra):{}}catch{return {}}};
 /* Yakuniy baholash: 5 mezon x 20 ball = 100 ball; O‘zbekiston OTMlarida qo‘llanadigan 86/71/55 shkalasi. */
 const CRIT=[['Intizom va mas’uliyat','Ish vaqtiga rioya, topshiriqlarga mas’uliyat bilan yondashish'],['Kasbiy bilim va ko‘nikmalar','Nazariy bilimni amalda qo‘llay olishi'],['Vazifalarni bajarish sifati','Berilgan vazifalarning sifati va muddatida bajarilishi'],['Kunlik hisobotlar','Hisobotlarning muntazamligi va mazmuni'],['Tashabbuskorlik va jamoada ishlash','Faollik, muloqot va hamkorlik']];
 const finalGrade=s=>s>=86?5:s>=71?4:s>=55?3:2;
@@ -530,7 +541,7 @@ function dashContent(uni,req,st){
       const activeOrgs=new Set(state.requests.filter(r=>r.status==='accepted').map(r=>r.org)).size;
       const inPractice=counts.accepted+counts.done,pct=total?Math.round(inPractice/total*100):0;
       const recent=state.requests.slice().sort((a,b)=>String(b.created||'').localeCompare(String(a.created||''))||b.id-a.id).slice(0,5);
-      return `<div class="kpis">
+      return `${periodBanner()}<div class="kpis">
         ${kpi('Talabalar',total,`${depts.length} ta kafedra`,'users','var(--primary-soft)','var(--primary)')}
         ${kpi('Tashkilotlar',orgs.length,activeOrgs?`${activeOrgs} tasida amaliyotchi bor`:'Hali amaliyotchi yo‘q','building','var(--green-soft)','var(--green)')}
         ${kpi('Amaliyotda',inPractice,`${pct}% talabalar${counts.done?` · ${counts.done} tasi yakunlagan`:''}`,'briefcase','var(--violet-soft)','var(--violet)')}
@@ -566,9 +577,9 @@ function dashContent(uni,req,st){
     </div>`;
   }
   if(view==='students'){
-    if(uni)return `<section class="card"><div class="card-head"><h2>${state.students.length} ta talaba</h2><span class="muted small" id="filter-count"></span></div>
+    if(uni)return `${periodBanner()}<section class="card"><div class="card-head"><h2>${state.students.length} ta talaba</h2><span class="muted small" id="filter-count"></span></div>
       <div class="filters"><input id="search" type="search" placeholder="Ism yoki ID bo‘yicha qidirish" aria-label="Talabani qidirish">
-      <select id="dept" aria-label="Kafedra bo‘yicha filtrlash"><option value="">Barcha kafedralar</option>${depts.map(d=>`<option>${esc(d)}</option>`).join('')}</select>
+      <select id="dept" aria-label="Kafedra bo‘yicha filtrlash"><option value="">Barcha kafedralar</option>${allDepts().map(d=>`<option>${esc(d)}</option>`).join('')}</select>
       <select id="statusSel" aria-label="Holat bo‘yicha filtrlash"><option value="">Barcha holatlar</option>${Object.entries(STATUS).map(([k,v])=>`<option value="${k}"${statusFilter===k?' selected':''}>${v[1]}</option>`).join('')}</select></div>
       <div id="bulk"></div>
       <div id="student-table">${studentTable(state.students,true,true)}</div></section>`;
@@ -614,7 +625,7 @@ function finalsView(uni,st){
     const done=st.filter(s=>finalFor(s.id,session.org)).length;
     return `<div class="note" style="margin:0 0 20px"><b>Qanday baholanadi?</b> Har bir amaliyotchi 5 mezon bo‘yicha 0–20 balldan baholanadi (jami 100 ball). 86–100 — a’lo (5), 71–85 — yaxshi (4), 55–70 — qoniqarli (3), 55 dan past — qoniqarsiz (2). Bahoni keyin tahrirlash mumkin.</div>
     <section class="card"><div class="card-head"><h2>Amaliyotchilar</h2><span class="chip ${done===st.length?'green':'amber'}">${done} / ${st.length} baholangan</span></div><div class="table-wrap"><table><thead><tr><th>Talaba</th><th>Hisobotlar</th><th>Kunlik o‘rtacha</th><th>Yakuniy baho</th><th></th></tr></thead><tbody>${st.map(s=>{const f=finalFor(s.id,session.org),reps=state.reports.filter(r=>r.student===s.id&&r.org===session.org).length,avg=dailyAvg(s.id,session.org);
-      return `<tr><td><div class="who">${avatar(s.name,s.id)}<div><b>${esc(s.name)}</b><span>${s.id} · ${esc(s.dept)}</span></div></div></td><td>${reps} ta</td><td>${avg?avg.toFixed(1)+' / 5':'<span class="muted">—</span>'}</td><td>${finalChip(f)}</td><td style="text-align:right"><button class="btn ${f?'btn-ghost':'btn-primary'} btn-sm" data-final="${s.id}">${I('award')}${f?'Tahrirlash':'Baholash'}</button></td></tr>`}).join('')}</tbody></table></div></section>`;
+      return `<tr><td><div class="who">${avatar(s.name,s.id)}<div><b>${esc(s.name)}</b><span>${sInfo(s)}</span></div></div></td><td>${reps} ta</td><td>${avg?avg.toFixed(1)+' / 5':'<span class="muted">—</span>'}</td><td>${finalChip(f)}</td><td style="text-align:right;white-space:nowrap"><button class="btn btn-ghost btn-sm" data-diary-open="${s.id}" title="Amaliyot daftarchasi">${I('file')}Daftarcha</button> <button class="btn ${f?'btn-ghost':'btn-primary'} btn-sm" data-final="${s.id}">${I('award')}${f?'Tahrirlash':'Baholash'}</button></td></tr>`}).join('')}</tbody></table></div></section>`;
   }
   const rows=practiceRows(),graded=rows.filter(x=>x.f),avg=graded.length?Math.round(graded.reduce((a,x)=>a+x.f.score,0)/graded.length):0;
   return `<div class="kpis">
@@ -624,18 +635,18 @@ function finalsView(uni,st){
     ${kpi('Qoniqarsiz',graded.filter(x=>x.f.grade===2).length,'55 balldan past','alert','var(--red-soft)','var(--red)',graded.some(x=>x.f.grade===2))}
   </div>
   <section class="card"><div class="card-head"><h2>Amaliyot natijalari</h2><button class="btn btn-ghost btn-sm" data-export-finals ${rows.length?'':'disabled'}>${I('download')}Excel’ga yuklab olish</button></div>
-  ${rows.length?`<div class="table-wrap"><table><thead><tr><th>Talaba</th><th>Tashkilot</th><th>Amaliyot rahbari</th><th>Kunlik o‘rtacha</th><th>Yakuniy baho</th></tr></thead><tbody>${rows.sort((a,b)=>(b.f?.score??-1)-(a.f?.score??-1)).map(({s,org,f})=>`<tr><td><button class="namebtn" data-detail="${s.id}"><div class="who">${avatar(s.name,s.id)}<div><b>${esc(s.name)}</b><span>${s.id} · ${esc(s.dept)}</span></div></div></button></td><td>${esc(orgs[org])}</td><td>${teacher(s.teacher)?esc(teacher(s.teacher).name):'<span class="muted">Biriktirilmagan</span>'}</td><td>${dailyAvg(s.id,org)?dailyAvg(s.id,org).toFixed(1)+' / 5':'<span class="muted">—</span>'}</td><td>${finalChip(f)}</td></tr>`).join('')}</tbody></table></div>`
+  ${rows.length?`<div class="table-wrap"><table><thead><tr><th>Talaba</th><th>Tashkilot</th><th>Amaliyot rahbari</th><th>Kunlik o‘rtacha</th><th>Yakuniy baho</th></tr></thead><tbody>${rows.sort((a,b)=>(b.f?.score??-1)-(a.f?.score??-1)).map(({s,org,f})=>`<tr><td><button class="namebtn" data-detail="${s.id}"><div class="who">${avatar(s.name,s.id)}<div><b>${esc(s.name)}</b><span>${sInfo(s)}</span></div></div></button></td><td>${esc(orgs[org])}</td><td>${teacher(s.teacher)?esc(teacher(s.teacher).name):'<span class="muted">Biriktirilmagan</span>'}</td><td>${dailyAvg(s.id,org)?dailyAvg(s.id,org).toFixed(1)+' / 5':'<span class="muted">—</span>'}</td><td>${finalChip(f)}</td></tr>`).join('')}</tbody></table></div>`
   :empty('Hali amaliyotchi yo‘q','Talabalar tashkilotga qabul qilingach, ularning yakuniy natijalari shu yerda ko‘rinadi.','award')}</section>`;
 }
 function exportFinals(){
   const rows=practiceRows();
   downloadCSV(`amaliyot-natijalari-${todayISO()}.csv`,[['ID','F.I.Sh.','Kafedra','Kurs','Tashkilot','Amaliyot rahbari','Kunlik hisobotlar','Kunlik o‘rtacha baho',...CRIT.map(c=>c[0]+' (20)'),'Umumiy ball (100)','Yakuniy baho','Xulosa'],
-    ...rows.map(({s,org,f})=>[s.id,s.name,s.dept,s.course,orgs[org],teacher(s.teacher)?.name||'',state.reports.filter(r=>r.student===s.id&&r.org===org).length,dailyAvg(s.id,org)?dailyAvg(s.id,org).toFixed(1):'',...(f?[f.c1,f.c2,f.c3,f.c4,f.c5,f.score,`${f.grade} — ${GRADE_WORD[f.grade]}`,f.text]:['','','','','','','Baholanmagan',''])])]);
+    ...rows.map(({s,org,f})=>[s.id,s.name,s.dept,Number(s.course)||'',orgs[org],teacher(s.teacher)?.name||'',state.reports.filter(r=>r.student===s.id&&r.org===org).length,dailyAvg(s.id,org)?dailyAvg(s.id,org).toFixed(1):'',...(f?[f.c1,f.c2,f.c3,f.c4,f.c5,f.score,`${f.grade} — ${GRADE_WORD[f.grade]}`,f.text]:['','','','','','','Baholanmagan',''])])]);
 }
 function finalModal(id){
   const s=student(id);if(!s)return;
   const f=finalFor(id,session.org),reps=state.reports.filter(r=>r.student===id&&r.org===session.org).length,tasks=state.tasks.filter(t=>t.student===id&&t.org===session.org).length,avg=dailyAvg(id,session.org);
-  modal(`<h2>Yakuniy baholash</h2><p class="muted">${esc(s.name)} · ${s.id} · ${esc(s.dept)}, ${s.course}-kurs</p>
+  modal(`<h2>Yakuniy baholash</h2><p class="muted">${esc(s.name)} · ${sInfo(s)}</p>
   <div class="kpis" style="grid-template-columns:repeat(3,minmax(0,1fr));margin:14px 0 6px;gap:10px">
     <div class="card kpi" style="padding:12px 14px"><div class="t">Kunlik hisobotlar</div><b style="font-size:22px;margin:4px 0 0">${reps}</b></div>
     <div class="card kpi" style="padding:12px 14px"><div class="t">Kunlik o‘rtacha</div><b style="font-size:22px;margin:4px 0 0">${avg?avg.toFixed(1):'—'}</b></div>
@@ -693,6 +704,121 @@ async function doReset(id){
   credModal('Parol tiklandi',`<b>${a.role==='report'?'Login':'ID'}:</b> ${esc(a.login||a.id)}<br><b>${a.role==='report'?'Parol':'Vaqtinchalik parol'}:</b> ${esc(a.temporaryPassword)}`,a.role==='report'?'Talaba shu parol bilan kirib, darhol o‘z parolini o‘rnatadi.':'Parol faqat hozir ko‘rsatiladi. Xodimga xavfsiz yo‘l bilan yetkazing; kirganda u yangi parol o‘rnatadi.');
 }
 
+/* ---------- Amaliyot muddati ---------- */
+const periodFor=s=>s?.p_start?{start:s.p_start,end:s.p_end||'',own:true}:{start:state.settings?.period?.start||'',end:state.settings?.period?.end||'',own:false};
+function addMonths(iso,m){const d=new Date(iso+'T00:00:00'),day=d.getDate();d.setMonth(d.getMonth()+Number(m));if(d.getDate()!==day)d.setDate(0);d.setDate(d.getDate()-1);return d.toLocaleDateString('en-CA')}
+const exactMonths=p=>{if(!p.start||!p.end)return '';for(let m=1;m<=24;m++)if(addMonths(p.start,m)===p.end)return m;return ''};
+function periodLength(p){if(!p.start||!p.end)return '';const m=exactMonths(p);if(m)return `${m} oy`;const d=daysBetween(p.start,p.end)+1;return d>=28?`≈${Math.round(d/30.4)} oy (${d} kun)`:`${d} kun`}
+const periodText=p=>p.start?`${fmtDate(p.start)} — ${fmtDate(p.end)} · ${periodLength(p)}`:'Belgilanmagan';
+function periodState(p,today=todayISO()){
+  if(!p.start)return {key:'none'};
+  if(today<p.start)return {key:'before',days:daysBetween(today,p.start)};
+  if(today>p.end)return {key:'ended'};
+  const total=daysBetween(p.start,p.end)+1,passed=daysBetween(p.start,today)+1;
+  return {key:'active',left:daysBetween(today,p.end),pct:Math.round(passed/total*100),passed,total};
+}
+const periodChip=p=>{const st=periodState(p);return st.key==='none'?'<span class="chip gray">Muddat belgilanmagan</span>':st.key==='before'?`<span class="chip blue">${st.days} kundan keyin boshlanadi</span>`:st.key==='ended'?'<span class="chip violet">Yakunlangan</span>':`<span class="chip green">Davom etmoqda · ${st.left} kun qoldi</span>`};
+function periodBanner(){
+  const p=periodFor(null),own=state.students.filter(s=>s.p_start).length;
+  return `<section class="card period-card"><span class="dot" style="background:var(--primary-soft);color:var(--primary)">${I('calendar')}</span><div class="grow"><b>Amaliyot muddati</b><p>${p.start?esc(periodText(p)):'Hali belgilanmagan — talabalar istalgan kuni hisobot yuborishi mumkin.'}${own?` · ${own} ta talabada alohida muddat`:''}</p></div>${periodChip(p)}<button class="btn ${p.start?'btn-ghost':'btn-primary'} btn-sm" data-period>${I('calendar')}${p.start?'O‘zgartirish':'Muddatni belgilash'}</button></section>`;
+}
+function periodFields(p,prefix){
+  const m=p.start&&p.end?exactMonths(p):3;
+  return `<div class="pgrid"><div><label for="${prefix}start">Boshlanish sanasi</label><input type="date" id="${prefix}start" name="start" value="${esc(p.start||'')}" data-pfield="${prefix}" data-part="start"></div>
+  <div><label for="${prefix}months">Davomiyligi</label><select id="${prefix}months" data-pfield="${prefix}" data-part="months">${[1,2,3,4,5,6,7,8,9,10,11,12].map(k=>`<option value="${k}"${k===m?' selected':''}>${k} oy</option>`).join('')}<option value=""${m===''?' selected':''}>Boshqa muddat</option></select></div>
+  <div><label for="${prefix}end">Tugash sanasi</label><input type="date" id="${prefix}end" name="end" value="${esc(p.end||'')}" data-pfield="${prefix}" data-part="end"></div></div>
+  <p class="muted small" id="${prefix}info" style="margin:8px 0 0">${p.start&&p.end?esc(periodLength(p)):''}</p>`;
+}
+function syncPeriod(prefix,changed){
+  const s=document.getElementById(prefix+'start'),m=document.getElementById(prefix+'months'),e=document.getElementById(prefix+'end'),info=document.getElementById(prefix+'info');if(!s||!e||!m)return;
+  if(changed!=='end'&&s.value&&m.value)e.value=addMonths(s.value,m.value);
+  if(changed==='end')m.value=String(exactMonths({start:s.value,end:e.value}));
+  if(info)info.textContent=s.value&&e.value?(e.value<s.value?'Tugash sanasi boshlanishidan oldin bo‘lmasin.':`Jami: ${periodLength({start:s.value,end:e.value})}`):'';
+}
+function periodModal(){
+  const p=periodFor(null),t=todayISO();
+  modal(`<h2>Amaliyot muddati</h2><p class="muted">Barcha talabalar uchun umumiy muddat: amaliyot qachon boshlanib, qachon tugashi va necha oy davom etishi. Talabalar faqat shu oraliqda kunlik hisobot yuboradi, muddat tugagach esa amaliyot daftarchasini yuklab oladi. Ayrim talabalarga alohida muddatni «Biriktirish» oynasida berish mumkin.</p>
+  <form id="periodForm">${periodFields(p.start?p:{start:t,end:addMonths(t,3)},'pf')}
+  <div class="modal-actions">${p.start?'<button type="button" class="btn btn-danger" data-period-clear style="margin-right:auto">Muddatni olib tashlash</button>':''}<button type="button" class="btn btn-ghost" data-close>Bekor qilish</button><button class="btn btn-primary">Saqlash</button></div></form>`);
+}
+function assignPeriodHTML(list){
+  const single=list.length===1,own=list.filter(s=>s.p_start).length,cur=single&&list[0].p_start?periodFor(list[0]):null,gp=periodFor(null);
+  return `<label for="apmode">Amaliyot muddati</label><select id="apmode" name="pmode"><option value="">${own?(single?'O‘zgartirmaslik — '+esc(periodText(cur)):'O‘zgartirmaslik'):`Umumiy muddat — ${esc(periodText(gp))}`}</option><option value="set">Alohida muddat belgilash</option>${own?'<option value="clear">Umumiy muddatga qaytarish</option>':''}</select>
+  <div id="apbox" hidden>${periodFields(cur||(gp.start?gp:{start:todayISO(),end:addMonths(todayISO(),3)}),'ap')}</div>`;
+}
+
+/* ---------- Amaliyot daftarchasi ---------- */
+const diaryOpen=s=>{if(!s)return false;if(isStaff()||session?.type==='org')return true;const st=periodState(periodFor(s));return st.key==='ended'||(state.finals||[]).some(f=>f.student===s.id)};
+const safeName=n=>String(n||'fayl').replace(/[\\/:*?"<>|\u0000-\u001f]+/g,'_').replace(/\s+/g,'_').slice(0,80);
+const dataUrlBytes=u=>{const b=atob(String(u).split(',')[1]||'');const a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a};
+function diaryData(id){
+  const s=student(id);
+  return {s,t:teacher(s.teacher),p:periodFor(s),extra:extraOf(s),
+    orgList:[...new Set(state.requests.filter(r=>r.student===id&&r.status==='accepted').map(r=>r.org))].map(o=>orgs[o]),
+    reps:state.reports.filter(r=>r.student===id).slice().sort((a,b)=>String(a.date).localeCompare(String(b.date))||a.id-b.id),
+    tasks:state.tasks.filter(t=>t.student===id).slice().sort((a,b)=>String(a.date||'9999').localeCompare(String(b.date||'9999'))),
+    reviews:state.reviews.filter(r=>r.student===id),finals:(state.finals||[]).filter(f=>f.student===id)};
+}
+async function fetchDiaryFiles(reps,status){
+  const withFile=reps.filter(r=>r.has_file),out={};let i=0;
+  for(const r of withFile){if(status)status.textContent=`Ilova fayllar yuklanmoqda: ${++i} / ${withFile.length}`;try{out[r.id]=await api('file',{id:r.id})}catch{}}
+  if(status)status.textContent='';return out;
+}
+function diaryHTML(d,files={},forWord=false){
+  const {s,p,t}=d,fin=d.finals.slice().sort((a,b)=>b.id-a.id)[0],br=x=>esc(x).replace(/\n/g,'<br>');
+  const info=[['Talabaning F.I.Sh.',s.name],['Talaba ID / login',[s.id,s.login].filter(Boolean).join(' / ')],['Kafedra',s.dept],['Kurs',courseTxt(s.course)],['Amaliyot joyi (tashkilot)',d.orgList.join(', ')],['Amaliyot rahbari (o‘qituvchi)',t?.name],['Amaliyot muddati',p.start?periodText(p):''],...Object.entries(d.extra)].filter(r=>r[1]);
+  const img=r=>{const f=files[r.id];return !forWord&&f&&/^data:image\/(png|jpe?g|gif|webp)/i.test(f.file)?`<div class="entry-img"><img src="${f.file}" alt="${esc(f.filename||'')}"></div>`:''};
+  const rows=d.reps.map((r,i)=>{const rv=d.reviews.find(x=>x.report_id===r.id);return `<tr><td>${i+1}</td><td>${fmtDate(r.date)}${DAYS[new Date(r.date+'T00:00:00').getDay()]?`<br><span class="muted">${DAYS[new Date(r.date+'T00:00:00').getDay()]}</span>`:''}</td><td>${br(r.text)}${img(r)}</td><td>${r.has_file?esc(r.filename||'Fayl'):'—'}</td><td>${rv?`<b>${esc(rv.grade)} / 5</b>${rv.text?`<br>${br(rv.text)}`:''}`:'—'}</td></tr>`}).join('');
+  const css=`@page{size:A4;margin:18mm 16mm}body{font:12pt/1.45 "Times New Roman",Times,serif;color:#000;margin:0}
+  .cover{text-align:center;page-break-after:always;padding-top:22mm}.cover img{height:64px}.uni{margin-top:5mm;font-weight:bold;font-size:13pt;letter-spacing:.05em}
+  h1{font-size:24pt;margin:26mm 0 3mm;letter-spacing:.06em}.sub{font-size:13pt;margin-bottom:16mm}
+  h2{font-size:14pt;margin:9mm 0 3mm;padding-bottom:1.5mm;border-bottom:1.5px solid #000;page-break-after:avoid}
+  table{width:100%;border-collapse:collapse;margin:2mm 0}th,td{border:1px solid #000;padding:4px 6px;vertical-align:top;font-size:11pt;text-align:left}th{background:#e9e9e9}
+  tr{page-break-inside:avoid}.info{width:86%;margin:0 auto}.info td{border:0;border-bottom:1px dotted #777;padding:5px 2px}.info td:first-child{width:44%;color:#333}
+  .entry-img img{max-width:100%;max-height:110mm;margin-top:4px;border:1px solid #ccc}.muted{color:#555;font-size:10pt}
+  .sign{margin-top:12mm}.sign td{border:0;padding:9mm 4px 0;font-size:11.5pt}.year{margin-top:34mm;font-size:12pt}`;
+  return `<!doctype html><html lang="uz"${forWord?' xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"':''}><head><meta charset="utf-8"><title>Amaliyot daftarchasi — ${esc(s.name)}</title><style>${css}</style></head><body>
+  <section class="cover">${forWord?'':`<img src="${LOGO}" alt="TIFT">`}<div class="uni">TIFT UNIVERSITETI</div><h1>AMALIYOT DAFTARCHASI</h1><div class="sub">${esc(s.name)}</div>
+  <table class="info">${info.map(([k,v])=>`<tr><td>${esc(k)}</td><td><b>${esc(v)}</b></td></tr>`).join('')}</table><div class="year">${new Date().getFullYear()}-yil</div></section>
+  <h2>1. Kunlik ish qaydlari</h2>${d.reps.length?`<table><thead><tr><th style="width:5%">№</th><th style="width:14%">Sana</th><th>Bajarilgan ishlar</th><th style="width:16%">Ilova</th><th style="width:17%">Baho va izoh</th></tr></thead><tbody>${rows}</tbody></table><p class="muted">Jami ${d.reps.length} ta kunlik qayd${d.reps.filter(r=>r.has_file).length?`, ${d.reps.filter(r=>r.has_file).length} ta ilova fayl`:''}.</p>`:'<p>Kunlik qaydlar kiritilmagan.</p>'}
+  <h2>2. Tashkilot tomonidan berilgan vazifalar</h2>${d.tasks.length?`<table><thead><tr><th style="width:5%">№</th><th>Vazifa</th><th style="width:16%">Muddat</th><th style="width:26%">Tashkilot</th></tr></thead><tbody>${d.tasks.map((x,i)=>`<tr><td>${i+1}</td><td>${br(x.text)}</td><td>${x.date?fmtDate(x.date):'—'}</td><td>${esc(orgs[x.org])}</td></tr>`).join('')}</tbody></table>`:'<p>Vazifalar berilmagan.</p>'}
+  <h2>3. Yakuniy baholash</h2>${fin?`<table><thead><tr><th>Mezon</th><th style="width:18%">Ball</th></tr></thead><tbody>${CRIT.map((c,i)=>`<tr><td>${esc(c[0])}</td><td>${fin['c'+(i+1)]} / 20</td></tr>`).join('')}<tr><th>Umumiy ball</th><th>${fin.score} / 100</th></tr><tr><th>Yakuniy baho</th><th>${fin.grade} — ${GRADE_WORD[fin.grade]}</th></tr></tbody></table>${fin.text?`<p><b>Tashkilot xulosasi:</b> ${br(fin.text)}</p>`:''}<p class="muted">Baholagan tashkilot: ${esc(orgs[fin.org])}</p>`:'<p>Yakuniy baho hali qo‘yilmagan.</p>'}
+  <table class="sign"><tr><td>Talaba: ____________________ ${esc(s.name)}</td></tr><tr><td>Tashkilot rahbari: ____________________ &nbsp; M.O‘.</td></tr><tr><td>Amaliyot rahbari: ____________________ ${esc(t?.name||'')}</td></tr><tr><td>Kafedra mudiri: ____________________</td></tr></table>
+  <p class="muted" style="margin-top:10mm">Daftarcha TIFT amaliyot platformasida ${fmtDate(todayISO())} sanada talabaning yuklagan ishlari asosida avtomatik tuzildi.</p>
+  </body></html>`;
+}
+const CRC_TABLE=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+const crc32=u8=>{let c=0xFFFFFFFF;for(let i=0;i<u8.length;i++)c=CRC_TABLE[(c^u8[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0};
+function makeZip(files){
+  const enc=new TextEncoder(),parts=[],central=[],now=new Date(),tm=(now.getHours()<<11)|(now.getMinutes()<<5)|(now.getSeconds()>>1),dt=((now.getFullYear()-1980)<<9)|((now.getMonth()+1)<<5)|now.getDate();let off=0;
+  for(const f of files){const nm=enc.encode(f.name),crc=crc32(f.data),lh=new Uint8Array(30+nm.length),lv=new DataView(lh.buffer),ch=new Uint8Array(46+nm.length),cv=new DataView(ch.buffer);
+    lv.setUint32(0,0x04034b50,true);lv.setUint16(4,20,true);lv.setUint16(6,0x0800,true);lv.setUint16(10,tm,true);lv.setUint16(12,dt,true);lv.setUint32(14,crc,true);lv.setUint32(18,f.data.length,true);lv.setUint32(22,f.data.length,true);lv.setUint16(26,nm.length,true);lh.set(nm,30);
+    cv.setUint32(0,0x02014b50,true);cv.setUint16(4,20,true);cv.setUint16(6,20,true);cv.setUint16(8,0x0800,true);cv.setUint16(12,tm,true);cv.setUint16(14,dt,true);cv.setUint32(16,crc,true);cv.setUint32(20,f.data.length,true);cv.setUint32(24,f.data.length,true);cv.setUint16(28,nm.length,true);cv.setUint32(42,off,true);ch.set(nm,46);
+    parts.push(lh,f.data);central.push(ch);off+=lh.length+f.data.length}
+  const size=central.reduce((a,c)=>a+c.length,0),e=new Uint8Array(22),ev=new DataView(e.buffer);ev.setUint32(0,0x06054b50,true);ev.setUint16(8,files.length,true);ev.setUint16(10,files.length,true);ev.setUint32(12,size,true);ev.setUint32(16,off,true);
+  return new Blob([...parts,...central,e],{type:'application/zip'});
+}
+function downloadBlob(blob,filename){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+function diaryModal(id){
+  const s=student(id);if(!s)return;
+  if(!diaryOpen(s)){const st=periodState(periodFor(s));modal(`<h2>Amaliyot daftarchasi</h2><p class="muted">Daftarcha amaliyot tugagach tayyor bo‘ladi${st.key==='active'?` — ${st.left} kun qoldi`:''}. Shu vaqtgacha har kuni bajargan ishingizni yuklab boring.</p><div class="modal-actions"><button class="btn btn-primary" data-close>Tushunarli</button></div>`);return}
+  const d=diaryData(id),nf=d.reps.filter(r=>r.has_file).length;
+  modal(`<h2>Amaliyot daftarchasi</h2><p class="muted">${esc(s.name)} · ${d.reps.length} ta kunlik qayd${nf?` · ${nf} ta ilova fayl`:''}. Daftarchada titul varag‘i, kunlik ishlar va ularning baholari, vazifalar, yakuniy baho hamda imzo joylari bo‘ladi.</p>
+  <div class="choice three"><button data-diary="print" data-id="${esc(id)}"><span class="dot">${I('file')}</span>Ko‘rish va PDF sifatida saqlash</button><button data-diary="word" data-id="${esc(id)}"><span class="dot" style="background:var(--primary-soft);color:var(--primary)">${I('download')}</span>Word (.doc) yuklab olish</button><button data-diary="zip" data-id="${esc(id)}"><span class="dot" style="background:var(--green-soft);color:var(--green)">${I('briefcase')}</span>Hammasi bitta ZIP’da: daftarcha + barcha fayllar</button></div>
+  <p class="muted small" id="diaryStatus" style="margin:12px 0 0"></p><p class="muted small" style="margin:6px 0 0">PDF uchun ochilgan oynada «Chop etish» → «PDF sifatida saqlash»ni tanlang.</p>
+  <div class="modal-actions"><button class="btn btn-ghost" data-close>Yopish</button></div>`);
+}
+async function makeDiary(id,kind,win){
+  const d=diaryData(id),status=document.getElementById('diaryStatus'),base=`Amaliyot-daftarchasi_${safeName(d.s.login||d.s.name)}`;
+  const files=kind==='word'?{}:await fetchDiaryFiles(d.reps,status);
+  if(kind==='print'){if(!win)throw Error('Brauzer yangi oynani ochishga ruxsat bermadi. Qalqib chiquvchi oynalarga ruxsat bering yoki Word/ZIP variantini tanlang.');win.document.open();win.document.write(diaryHTML(d,files));win.document.close();setTimeout(()=>{try{win.focus();win.print()}catch{}},800);return}
+  if(kind==='word'){downloadBlob(new Blob(['﻿'+diaryHTML(d,{},true)],{type:'application/msword'}),base+'.doc');return}
+  const enc=new TextEncoder(),list=[{name:base+'.html',data:enc.encode(diaryHTML(d,files))},{name:base+'.doc',data:enc.encode('﻿'+diaryHTML(d,{},true))}];
+  d.reps.forEach((r,i)=>{const f=files[r.id];if(f?.file)list.push({name:`ilovalar/${String(i+1).padStart(2,'0')}_${r.date}_${safeName(f.filename)}`,data:dataUrlBytes(f.file)})});
+  downloadBlob(makeZip(list),base+'.zip');
+  if(status)status.textContent=`ZIP tayyor: daftarcha va ${list.length-2} ta ilova fayl.`;
+}
+
 /* ---------- Belgilash (Select) ---------- */
 function bulkHTML(){
   if(!selected.size)return '';
@@ -707,37 +833,113 @@ function assignModal(ids){
   const orgOpt=(name,org)=>{if(!single)return `<option value="${org}">${esc(name)}</option>`;const r=state.requests.filter(x=>x.student===s.id&&x.org===org);const open=r.find(x=>x.status!=='rejected');return `<option value="${org}"${open?' disabled':''}>${esc(name)}${open?(open.status==='accepted'?' — qabul qilingan':' — so‘rov yuborilgan'):r.length?' — qayta yuborish':''}</option>`};
   const firstFree=single&&!placed?orgs.findIndex((_,o)=>!state.requests.some(x=>x.student===s.id&&x.org===o&&x.status!=='rejected')):-1;
   modal(`<h2>${single?'Tashkilot va o‘qituvchiga biriktirish':`${list.length} ta talabani biriktirish`}</h2><p class="muted">Tashkilotga amaliyot so‘rovi yuboriladi, o‘qituvchi esa talabaning amaliyot rahbari etib belgilanadi.</p>
-  ${single?`<div class="who" style="margin:12px 0 4px">${avatar(s.name,s.id)}<div><b>${esc(s.name)}</b><span>${s.id} · ${esc(s.dept)}${teacher(s.teacher)?' · rahbar: '+esc(teacher(s.teacher).name):''}</span></div></div>`
+  ${single?`<div class="who" style="margin:12px 0 4px">${avatar(s.name,s.id)}<div><b>${esc(s.name)}</b><span>${sInfo(s)}${teacher(s.teacher)?' · rahbar: '+esc(teacher(s.teacher).name):''}</span></div></div>`
     :`<div class="credentials" style="margin-top:12px">${list.slice(0,8).map(x=>esc(x.name)).join(', ')}${list.length>8?` va yana ${list.length-8} ta`:''}</div>`}
   <form id="assignForm" data-ids="${esc(ids.join(','))}">
   <label for="asorg">Tashkilot</label><select id="asorg" name="org"><option value="">— Tashkilotga yubormaslik —</option>${orgs.map((n,o)=>orgOpt(n,o).replace(`value="${o}"`,`value="${o}"${o===firstFree?' selected':''}`)).join('')}</select>
   <label for="asteacher">Amaliyot rahbari (o‘qituvchi)</label><select id="asteacher" name="teacher"><option value="">— O‘zgartirmaslik —</option>${depts.map(d=>{const ts=(state.teachers||[]).filter(t=>t.dept===d);return ts.length?`<optgroup label="${esc(d)}">${ts.map(t=>`<option value="${t.id}"${t.id===preTeacher?' selected':''}>${esc(t.name)}</option>`).join('')}</optgroup>`:''}).join('')}</select>
-  ${placed?`<p class="muted small" style="margin:10px 0 0">${single?'Talaba':placed+' ta talaba'} allaqachon amaliyotda — yangi tashkilotga so‘rov yuborilmaydi, faqat o‘qituvchi biriktiriladi.</p>`:''}
+  ${assignPeriodHTML(list)}
+  ${placed?`<p class="muted small" style="margin:10px 0 0">${single?'Talaba':placed+' ta talaba'} allaqachon amaliyotda — yangi tashkilotga so‘rov yuborilmaydi, faqat o‘qituvchi va muddat o‘zgaradi.</p>`:''}
   <div class="modal-actions"><button type="button" class="btn btn-ghost" data-close>Bekor qilish</button><button class="btn btn-primary">${I('link')}Biriktirish</button></div></form>`);
 }
 
-/* ---------- Ro‘yxatni yuklash (Excel / CSV) ---------- */
+/* ---------- Ro‘yxatni yuklash: istalgan jadval fayli ---------- */
+/* Qo‘llab-quvvatlanadi: Excel (.xlsx, .xlsm, eski .xls), OpenOffice/LibreOffice (.ods), CSV/TXT/TSV (UTF-8, UTF-16, Windows-1251),
+   Word (.docx — jadval yoki qatorma-qator ro‘yxat), HTML jadval, hamda Excel’dan nusxalab joylashtirilgan matn.
+   Faqat F.I.Sh. majburiy; kafedra va kurs bo‘lsa olinadi, jadvaldagi boshqa barcha ustunlar talaba ma’lumotiga saqlanadi. */
 const norm=s=>String(s??'').toLowerCase().replace(/[‘’ʻʼ`´']/g,"'").replace(/\s+/g,' ').trim();
 const colIndex=s=>{let n=0;for(const ch of s.toUpperCase())n=n*26+ch.charCodeAt(0)-64;return n-1};
-async function readXlsx(buf){
+const xmlDoc=s=>new DOMParser().parseFromString(s,'application/xml'),tagsNS=(n,t)=>[...n.getElementsByTagNameNS('*',t)];
+async function unzip(buf){
   const u8=new Uint8Array(buf),dv=new DataView(buf),dec=new TextDecoder();
   let e=u8.length-22;while(e>=0&&dv.getUint32(e,true)!==0x06054b50)e--;
-  if(e<0)throw Error('Excel fayl o‘qilmadi. Faylni .xlsx yoki CSV sifatida qayta saqlang.');
+  if(e<0)throw Error('Fayl buzilgan yoki o‘qib bo‘lmaydi.');
   const files={};let p=dv.getUint32(e+16,true);
   for(let i=0,n=dv.getUint16(e+10,true);i<n;i++){const nl=dv.getUint16(p+28,true),xl=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true);files[dec.decode(u8.subarray(p+46,p+46+nl))]={method:dv.getUint16(p+10,true),size:dv.getUint32(p+20,true),off:dv.getUint32(p+42,true)};p+=46+nl+xl+cl}
-  async function get(name){const f=files[name];if(!f)return null;const start=f.off+30+dv.getUint16(f.off+26,true)+dv.getUint16(f.off+28,true),data=u8.slice(start,start+f.size);
+  return {names:Object.keys(files),async text(name){const f=files[name];if(!f)return null;const start=f.off+30+dv.getUint16(f.off+26,true)+dv.getUint16(f.off+28,true),data=u8.slice(start,start+f.size);
     if(f.method===0)return dec.decode(data);
-    if(!window.DecompressionStream)throw Error('Brauzeringiz Excel faylni o‘qiy olmaydi. Faylni CSV sifatida saqlang yoki jadvalni nusxalab joylashtiring.');
-    return dec.decode(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer())}
-  const xml=s=>new DOMParser().parseFromString(s,'application/xml'),tags=(n,t)=>[...n.getElementsByTagNameNS('*',t)];
-  const shared=[],ss=await get('xl/sharedStrings.xml');if(ss)for(const si of tags(xml(ss),'si'))shared.push(tags(si,'t').map(t=>t.textContent).join(''));
-  const sheet=Object.keys(files).filter(k=>/^xl\/worksheets\/sheet\d+\.xml$/.test(k)).sort((a,b)=>parseInt(a.match(/\d+/))-parseInt(b.match(/\d+/)))[0];
+    if(!window.DecompressionStream)throw Error('Brauzeringiz bu faylni o‘qiy olmaydi. Brauzerni yangilang yoki jadvalni nusxalab joylashtiring.');
+    return dec.decode(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer())}};
+}
+async function readXlsx(zip){
+  const shared=[],ss=await zip.text('xl/sharedStrings.xml');if(ss)for(const si of tagsNS(xmlDoc(ss),'si'))shared.push(tagsNS(si,'t').map(t=>t.textContent).join(''));
+  const sheet=zip.names.filter(k=>/^xl\/worksheets\/sheet\d+\.xml$/.test(k)).sort((a,b)=>parseInt(a.match(/\d+/))-parseInt(b.match(/\d+/)))[0];
   if(!sheet)throw Error('Excel faylda varaq topilmadi.');
-  return tags(xml(await get(sheet)),'row').map(r=>{const row=[];for(const c of tags(r,'c')){const ref=(c.getAttribute('r')||'').replace(/\d+/g,''),i=ref?colIndex(ref):row.length,t=c.getAttribute('t'),v=tags(c,'v')[0]?.textContent??'';row[i]=t==='s'?shared[Number(v)]??'':t==='inlineStr'?tags(c,'t').map(x=>x.textContent).join(''):v}return Array.from(row,x=>x??'')});
+  return tagsNS(xmlDoc(await zip.text(sheet)),'row').map(r=>{const row=[];for(const c of tagsNS(r,'c')){const ref=(c.getAttribute('r')||'').replace(/\d+/g,''),i=ref?colIndex(ref):row.length,t=c.getAttribute('t'),v=tagsNS(c,'v')[0]?.textContent??'';row[i]=t==='s'?shared[Number(v)]??'':t==='inlineStr'?tagsNS(c,'t').map(x=>x.textContent).join(''):v}return Array.from(row,x=>x??'')});
+}
+async function readOds(zip){
+  const doc=xmlDoc(await zip.text('content.xml')),table=tagsNS(doc,'table')[0];if(!table)throw Error('Jadval topilmadi.');
+  const rows=[];
+  for(const r of tagsNS(table,'table-row')){const rep=Math.min(Number(r.getAttribute('table:number-rows-repeated')||1),50),row=[];
+    for(const c of [...r.children].filter(x=>/table-cell$/.test(x.localName))){const n=Math.min(Number(c.getAttribute('table:number-columns-repeated')||1),60),v=tagsNS(c,'p').map(p=>p.textContent).join(' ');for(let i=0;i<n;i++)row.push(v)}
+    for(let i=0;i<rep;i++)rows.push(row)}
+  return rows;
+}
+async function readDocx(zip){
+  const doc=xmlDoc(await zip.text('word/document.xml')),txt=n=>tagsNS(n,'t').map(t=>t.textContent).join('');
+  const table=tagsNS(doc,'tbl').map(t=>tagsNS(t,'tr')).sort((a,b)=>b.length-a.length)[0];
+  if(table&&table.length>1)return table.map(tr=>[...tr.children].filter(c=>c.localName==='tc').map(txt));
+  return tagsNS(doc,'p').map(p=>txt(p)).filter(s=>s.trim()).map(s=>[s.replace(/^\s*\d+\s*[.)]\s*/,'')]);
+}
+function readHtmlTable(text){
+  const doc=new DOMParser().parseFromString(text,'text/html'),t=[...doc.querySelectorAll('table')].sort((a,b)=>b.rows.length-a.rows.length)[0];
+  if(t)return [...t.rows].map(r=>[...r.cells].map(c=>c.textContent));
+  throw Error('Bu HTML faylda jadval topilmadi. Ro‘yxatni Excel (.xlsx) yoki CSV sifatida saqlang yoki nusxalab joylashtiring.');
+}
+/* Eski Excel 97–2003 (.xls): OLE konteyner + BIFF8 yozuvlari */
+function readCFB(u8){
+  const dv=new DataView(u8.buffer,u8.byteOffset,u8.byteLength);
+  if(dv.getUint32(0,true)!==0xE011CFD0)throw Error('Fayl formati tanilmadi.');
+  const ss=1<<dv.getUint16(30,true),mss=1<<dv.getUint16(32,true),sec=i=>u8.subarray((i+1)*ss,(i+2)*ss),view=s=>new DataView(s.buffer,s.byteOffset,s.length);
+  const difat=[];for(let i=0;i<109;i++){const v=dv.getInt32(76+i*4,true);if(v>=0)difat.push(v)}
+  for(let d=dv.getInt32(68,true),nd=dv.getUint32(72,true);d>=0&&nd>0;nd--){const sv=view(sec(d));for(let i=0;i<ss/4-1;i++){const v=sv.getInt32(i*4,true);if(v>=0)difat.push(v)}d=sv.getInt32(ss-4,true)}
+  const fat=[];for(const f of difat){const sv=view(sec(f));for(let i=0;i<ss/4;i++)fat.push(sv.getInt32(i*4,true))}
+  const readChain=(start,size)=>{const ids=[];for(let c=start,g=0;c>=0&&g<1e6;g++){ids.push(c);c=fat[c]}const buf=new Uint8Array(ids.length*ss);ids.forEach((id,i)=>buf.set(sec(id),i*ss));return size!=null?buf.subarray(0,size):buf};
+  const dir=readChain(dv.getInt32(48,true)),dd=view(dir),entries=[];
+  for(let o=0;o+128<=dir.length;o+=128){const nl=dd.getUint16(o+64,true);let name='';for(let i=0;i<Math.max(0,nl/2-1);i++)name+=String.fromCharCode(dd.getUint16(o+i*2,true));entries.push({name,type:dir[o+66],start:dd.getInt32(o+116,true),size:dd.getUint32(o+120,true)})}
+  const cutoff=dv.getUint32(56,true);
+  return name=>{const e=entries.find(x=>x.name===name&&x.type===2);if(!e)return null;if(e.size>=cutoff)return readChain(e.start,e.size);
+    const mini=readChain(entries[0].start),mf=readChain(dv.getInt32(60,true)),mv=view(mf),out=new Uint8Array(e.size);
+    for(let c=e.start,p=0;c>=0&&p<e.size;c=mv.getInt32(c*4,true)){const n=Math.min(mss,e.size-p);out.set(mini.subarray(c*mss,c*mss+n),p);p+=n}
+    return out};
+}
+function readXls(buf){
+  const get=readCFB(new Uint8Array(buf));
+  if(get('WordDocument'))throw Error('Eski Word (.doc) fayli o‘qilmaydi. Uni .docx sifatida saqlang yoki ro‘yxatni nusxalab joylashtiring.');
+  const wb=get('Workbook')||get('Book');if(!wb)throw Error('Excel fayl o‘qilmadi.');
+  const dv=new DataView(wb.buffer,wb.byteOffset,wb.length),rows=[],put=(r,c,v)=>{(rows[r]||(rows[r]=[]))[c]=v};
+  const rk=v=>{let n;if(v&2)n=(v|0)>>2;else{const b=new DataView(new ArrayBuffer(8));b.setUint32(4,v&0xFFFFFFFC,true);n=b.getFloat64(0,true)}return v&1?n/100:n};
+  const num=v=>String(Math.round(v*1e6)/1e6);
+  let sstChunks=null,sst=[],inSheet=false;
+  const parseSST=chunks=>{let ci=0,pos=8;const out=[],total=new DataView(chunks[0].buffer,chunks[0].byteOffset).getUint32(4,true);
+    const u8=()=>{while(ci<chunks.length&&pos>=chunks[ci].length){ci++;pos=0}return ci<chunks.length?chunks[ci][pos++]:0},u16=()=>u8()|(u8()<<8),u32=()=>(u16()|(u16()<<16))>>>0;
+    for(let i=0;i<total&&ci<chunks.length;i++){const cch=u16();let flags=u8();const rich=flags&8?u16():0,ext=flags&4?u32():0;let s='',left=cch;
+      while(left>0&&ci<chunks.length){if(pos>=chunks[ci].length){ci++;pos=0;if(ci>=chunks.length)break;flags=chunks[ci][pos++]}
+        const wide=flags&1,ch=chunks[ci],n=Math.min(left,wide?(ch.length-pos)>>1:ch.length-pos);
+        for(let k=0;k<n;k++){s+=String.fromCharCode(wide?ch[pos]|(ch[pos+1]<<8):ch[pos]);pos+=wide?2:1}left-=n;if(!n&&wide){ci++;pos=0}}
+      for(let skip=rich*4+ext;skip>0&&ci<chunks.length;){if(pos>=chunks[ci].length){ci++;pos=0;continue}const n=Math.min(skip,chunks[ci].length-pos);pos+=n;skip-=n}
+      out.push(s)}
+    return out};
+  for(let p=0;p+4<=wb.length;){const type=dv.getUint16(p,true),len=dv.getUint16(p+2,true),o=p+4,d=wb.subarray(o,o+len);p=o+len;
+    if(!inSheet&&type===0x00FC){sstChunks=[d];continue}
+    if(!inSheet&&type===0x003C&&sstChunks){sstChunks.push(d);continue}
+    if(sstChunks&&!sst.length){sst=parseSST(sstChunks);sstChunks=null}
+    if(type===0x0809){if(dv.getUint16(o+2,true)===0x0010)inSheet=true;continue}
+    if(!inSheet)continue;
+    if(type===0x000A)break;
+    const r=dv.getUint16(o,true),c=dv.getUint16(o+2,true);
+    if(type===0x00FD)put(r,c,sst[dv.getUint32(o+6,true)]??'');
+    else if(type===0x0203)put(r,c,num(dv.getFloat64(o+6,true)));
+    else if(type===0x027E)put(r,c,num(rk(dv.getUint32(o+6,true))));
+    else if(type===0x00BD){for(let i=0;i<(len-6)/6;i++)put(r,c+i,num(rk(dv.getUint32(o+4+i*6+2,true))))}
+    else if(type===0x0204){const n=dv.getUint16(o+6,true),wide=d[8]&1;let s='';for(let k=0;k<n;k++)s+=String.fromCharCode(wide?dv.getUint16(o+9+k*2,true):d[9+k]);put(r,c,s)}
+    else if(type===0x0006&&dv.getUint16(o+12,true)!==0xFFFF)put(r,c,num(dv.getFloat64(o+6,true)));
+  }
+  return Array.from(rows,r=>Array.from(r||[],x=>x??''));
 }
 function parseDelimited(text){
   text=text.replace(/^﻿/,'');
-  const first=text.split(/\r?\n/).find(l=>l.trim())||'',sep=['\t',';',','].map(s=>[s,first.split(s).length]).sort((a,b)=>b[1]-a[1])[0][0];
+  const first=text.split(/\r?\n/).find(l=>l.trim())||'',sep=['\t',';',',','|'].map(s=>[s,first.split(s).length]).sort((a,b)=>b[1]-a[1])[0][0];
   const rows=[];let row=[],cell='',q=false;
   for(let i=0;i<text.length;i++){const c=text[i];
     if(q){if(c==='"'){if(text[i+1]==='"'){cell+='"';i++}else q=false}else cell+=c}
@@ -748,59 +950,99 @@ function parseDelimited(text){
   if(cell||row.length){row.push(cell);rows.push(row)}
   return rows;
 }
+function decodeText(buf){
+  const b=new Uint8Array(buf);
+  if(b[0]===0xFF&&b[1]===0xFE)return new TextDecoder('utf-16le').decode(buf);
+  if(b[0]===0xFE&&b[1]===0xFF)return new TextDecoder('utf-16be').decode(buf);
+  try{return new TextDecoder('utf-8',{fatal:true}).decode(buf)}catch{return new TextDecoder('windows-1251').decode(buf)}
+}
+/* Fayl turi kengaytmaga emas, ichidagi tarkibga qarab aniqlanadi. */
 async function readTableFile(file){
-  const name=file.name.toLowerCase();
-  if(file.size>5*1024*1024)throw Error('Fayl 5 MB dan katta bo‘lmasin.');
-  if(name.endsWith('.xlsx'))return readXlsx(await file.arrayBuffer());
-  if(name.endsWith('.xls'))throw Error('Eski .xls formati qo‘llab-quvvatlanmaydi. Excel’da «Saqlash» → «.xlsx» yoki «CSV» ni tanlang.');
-  const buf=await file.arrayBuffer();let text;try{text=new TextDecoder('utf-8',{fatal:true}).decode(buf)}catch{text=new TextDecoder('windows-1251').decode(buf)}
+  if(file.size>15*1024*1024)throw Error('Fayl 15 MB dan katta bo‘lmasin.');
+  const buf=await file.arrayBuffer(),b=new Uint8Array(buf.slice(0,8));
+  if(b[0]===0x50&&b[1]===0x4B){const zip=await unzip(buf);
+    if(zip.names.some(n=>n.startsWith('xl/')))return readXlsx(zip);
+    if(zip.names.includes('word/document.xml'))return readDocx(zip);
+    if(zip.names.includes('content.xml'))return readOds(zip);
+    throw Error('Arxiv ichida jadval topilmadi. Excel, Word yoki CSV fayl yuklang.')}
+  if(b[0]===0xD0&&b[1]===0xCF&&b[2]===0x11&&b[3]===0xE0)return readXls(buf);
+  if(b[0]===0x25&&b[1]===0x50&&b[2]===0x44&&b[3]===0x46)throw Error('PDF fayldan jadvalni o‘qib bo‘lmaydi. PDF’dagi ro‘yxatni belgilab nusxa oling va pastdagi maydonga joylashtiring.');
+  const text=decodeText(buf);
+  if(/<table[\s>]/i.test(text)||/^\s*<(!doctype|html)/i.test(text))return readHtmlTable(text);
+  if(/[\u0000-\u0008]/.test(text.slice(0,2000)))throw Error('Bu fayl turini o‘qib bo‘lmaydi. Excel, Word, CSV yoki matn fayl yuklang.');
   return parseDelimited(text);
 }
+const allDepts=()=>[...new Set([...depts,...state.students.map(s=>s.dept).filter(Boolean)])];
 function matchDept(v){const n=norm(v);if(!n)return null;return depts.find(d=>norm(d)===n)||depts.find(d=>norm(d).startsWith(n)||n.startsWith(norm(d)))||(n.length>=4?depts.find(d=>norm(d).includes(n)):null)||null}
-function parseCourse(v){const m=/\d+/.exec(String(v??''));const n=m?Number(m[0]):NaN;return Number.isInteger(n)&&n>=1&&n<=6?n:null}
-/* Ustunlar sarlavhadan avtomatik aniqlanadi; sarlavha bo‘lmasa tartib: (№), F.I.Sh., Kafedra, Kurs. Familiya/Ism/Otasining ismi alohida bo‘lsa birlashtiriladi. */
+function parseCourse(v){const s=String(v??'').trim();if(s.length>12)return null;const m=/\d+/.exec(s);const n=m?Number(m[0]):NaN;return Number.isInteger(n)&&n>=1&&n<=6?n:null}
+const looksLikeName=v=>{const s=String(v||'').trim();return s.length>=3&&s.length<=150&&/\p{L}/u.test(s)&&!/\d{3,}/.test(s)&&s.split(/\s+/).length>=2};
+let importMeta=null;
 function buildImport(table){
-  const rows=table.map(r=>r.map(c=>String(c??'').trim())).filter(r=>r.some(Boolean));if(!rows.length)return [];
-  const h=rows[0].map(norm),at=re=>h.findIndex(c=>re.test(c));
-  const fam=at(/^familiya|фамилия|surname|last ?name/),ism=at(/^(ism|ismi|имя|first ?name)$/),ota=at(/otasining|sharifi|отчество|middle/);
-  let ni=at(/f\.? ?i\.? ?sh|^fish|ism.?familiya|familiya.?ism|ф\.? ?и\.? ?о|фио|full ?name|^name$|talaba|талаба|ism-?sharif/),di=at(/kafedra|кафедра|yo'nalish|yonalish|fakultet|факультет|department|^dept/),ci=at(/kurs|курс|course|bosqich/);
-  const header=ni>=0||di>=0||ci>=0||fam>=0;
-  if(header)rows.shift();
-  else{const o=rows.every(r=>/^\d+[.)]?$/.test(r[0]||''))?1:0;ni=o;di=o+1;ci=o+2}
-  const known=new Set(state.students.map(s=>norm(s.name)+'|'+s.dept)),seen=new Set();
+  const rows=table.map(r=>Array.from(r||[],c=>String(c??'').replace(/\s+/g,' ').trim())).filter(r=>r.some(Boolean));
+  importMeta=null;if(!rows.length)return [];
+  const width=Math.max(...rows.map(r=>r.length));
+  const find=(h,re)=>h.findIndex(c=>re.test(c));
+  const detect=h=>({fam:find(h,/^familiya|фамилия|surname|last ?name/),ism:find(h,/^(ism|ismi|имя|first ?name)$/),ota:find(h,/otasining|sharifi|отчество|middle/),
+    ni:find(h,/f\.? ?i\.? ?sh|^fish|ism.?familiya|familiya.?ism|ф\.? ?и\.? ?о|фио|full ?name|^name$|talaba|талаба|ism-?sharif|^ism$/),
+    di:find(h,/kafedra|кафедра|yo'nalish|yonalish|fakultet|факультет|department|^dept|mutaxassislik/),ci:find(h,/^kurs|курс|course|bosqich/),
+    no:find(h,/^(№|#|n|no|t\/r|tr|т\/р|п\/п|№ п\/п|raqam|tartib)/)});
+  // Sarlavha qatori: birinchi 15 qator ichidan qidiriladi (tepada jadval nomi bo‘lishi mumkin)
+  let hi=-1,m=null;
+  for(let i=0;i<Math.min(15,rows.length);i++){const d=detect(rows[i].map(norm)),k=d.ni>=0?d.ni:d.fam;if(k>=0&&rows[i].filter(Boolean).length>=2&&rows[i][k].length<=40){hi=i;m=d;break}}
+  let headerNames=[];
+  if(hi>=0){headerNames=rows[hi];rows.splice(0,hi+1)}
+  else{
+    // Sarlavha yo‘q: ustunlar mazmuniga qarab aniqlanadi
+    const share=(j,fn)=>{let n=0,t=0;for(const r of rows){if(r[j]){t++;if(fn(r[j]))n++}}return t?n/t:0};
+    const cols=[...Array(width).keys()];
+    const no=cols.find(j=>share(j,v=>/^\d+[.)]?$/.test(v))>.8)??-1;
+    const ni=cols.filter(j=>j!==no).sort((a,b)=>share(b,looksLikeName)-share(a,looksLikeName))[0]??0;
+    const di=cols.find(j=>j!==ni&&j!==no&&share(j,v=>!!matchDept(v))>.5)??-1;
+    const ci=cols.find(j=>j!==ni&&j!==no&&j!==di&&share(j,v=>parseCourse(v)!==null)>.8)??-1;
+    m={fam:-1,ism:-1,ota:-1,ni,di,ci,no};
+  }
+  const used=new Set([m.fam,m.ism,m.ota,m.ni,m.di,m.ci,m.no].filter(i=>i>=0));
+  const extraCols=[...Array(width).keys()].filter(j=>!used.has(j)&&rows.some(r=>r[j]));
+  const label=j=>headerNames[j]||`Ustun ${j+1}`;
+  importMeta={name:m.ni>=0?label(m.ni):[m.fam,m.ism,m.ota].filter(i=>i>=0).map(label).join(' + '),dept:m.di>=0?label(m.di):'',course:m.ci>=0?label(m.ci):'',extra:extraCols.map(label)};
+  const known=new Set(state.students.map(s=>norm(s.name))),seen=new Set();
   return rows.map(r=>{
-    const name=(ni>=0?r[ni]:fam>=0?[r[fam],ism>=0?r[ism]:'',ota>=0?r[ota]:''].filter(Boolean).join(' '):r[0]||'').replace(/\s+/g,' ').trim();
-    const deptRaw=di>=0?r[di]||'':'',courseRaw=ci>=0?r[ci]||'':'',dept=matchDept(deptRaw),course=parseCourse(courseRaw),errors=[];
-    if(!name)errors.push('F.I.Sh. yo‘q');else if(name.length>100)errors.push('F.I.Sh. juda uzun');
-    if(!dept)errors.push(deptRaw?'Kafedra topilmadi':'Kafedra yo‘q');
-    if(!course)errors.push('Kurs 1–6 bo‘lishi kerak');
-    const key=norm(name)+'|'+dept,dup=!errors.length&&(known.has(key)||seen.has(key));seen.add(key);
-    return {name,dept,course,deptRaw,courseRaw,errors,dup};
+    const name=(m.ni>=0?r[m.ni]||'':[r[m.fam],m.ism>=0?r[m.ism]:'',m.ota>=0?r[m.ota]:''].filter(Boolean).join(' ')).replace(/^\d+\s*[.)]\s*/,'').trim();
+    const deptRaw=m.di>=0?r[m.di]||'':'',courseRaw=m.ci>=0?r[m.ci]||'':'';
+    const extra={};for(const j of extraCols)if(r[j])extra[label(j)]=r[j];
+    const errors=[];if(!name||!/\p{L}/u.test(name))errors.push('F.I.Sh. yo‘q');else if(name.length>150)errors.push('F.I.Sh. juda uzun');
+    const key=norm(name),dup=!errors.length&&(known.has(key)||seen.has(key));seen.add(key);
+    return {name,dept:matchDept(deptRaw)||deptRaw,course:parseCourse(courseRaw)||0,extra,errors,dup};
   });
 }
 function importModal(){
-  importRows=[];
-  modal(`<h2>Talabalar ro‘yxatini yuklash</h2><p class="muted">Excel (.xlsx) yoki CSV faylni yuklang — ustunlar avtomatik aniqlanib, jadval tuziladi. Har bir talabaga profil ochiladi: login <b>Familiya.Ism</b>, boshlang‘ich parol <b>${DEFAULT_PASSWORD}</b>.</p>
-  <div class="drop" id="impdrop" style="margin-top:16px"><input id="impfile" type="file" accept=".xlsx,.csv,.txt,text/csv" aria-label="Ro‘yxat fayli"><div class="dico">${I('sheet')}</div><span id="impText">Faylni shu yerga tashlang yoki <b>kompyuterdan tanlang</b></span><div class="small" style="margin-top:4px">Ustunlar: F.I.Sh. · Kafedra · Kurs &nbsp;·&nbsp; .xlsx, .csv</div></div>
-  <div class="or">yoki Excel’dan nusxa olib shu yerga joylashtiring</div>
-  <textarea id="imppaste" placeholder="Tillaboyev Xojiakbar&#9;Axborot texnologiyalari&#9;3" style="min-height:84px;margin-top:10px" aria-label="Jadvalni joylashtirish"></textarea>
-  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px"><button type="button" class="link" data-template>${I('download')}Namuna faylni yuklab olish</button><span class="muted small">Bir martada 500 tagacha talaba</span></div>
+  importRows=[];importMeta=null;
+  modal(`<h2>Talabalar ro‘yxatini yuklash</h2><p class="muted">Istalgan jadval faylini yuklang — ustunlar avtomatik aniqlanadi. Faqat F.I.Sh. kerak; kafedra, kurs, guruh, telefon va boshqa ustunlar bo‘lsa, ular ham saqlanadi. Har bir talabaga profil ochiladi: login <b>Familiya.Ism</b>, boshlang‘ich parol <b>${DEFAULT_PASSWORD}</b>.</p>
+  <div class="drop" id="impdrop" style="margin-top:16px"><input id="impfile" type="file" aria-label="Ro‘yxat fayli"><div class="dico">${I('sheet')}</div><span id="impText">Faylni shu yerga tashlang yoki <b>kompyuterdan tanlang</b></span><div class="small" style="margin-top:4px">Excel (.xlsx, .xls) · LibreOffice (.ods) · Word (.docx) · CSV · TXT · HTML</div></div>
+  <div class="or">yoki Excel, Word yoki PDF’dan nusxa olib shu yerga joylashtiring</div>
+  <textarea id="imppaste" placeholder="Tillaboyev Xojiakbar Rustamovich&#10;Karimova Aziza Bahodirovna&#10;…" style="min-height:84px;margin-top:10px" aria-label="Ro‘yxatni joylashtirish"></textarea>
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px"><button type="button" class="link" data-template>${I('download')}Namuna faylni yuklab olish</button><span class="muted small">Bir martada 3000 tagacha talaba</span></div>
   <div id="impPreview"></div>
   <div class="modal-actions"><button type="button" class="btn btn-ghost" data-close>Bekor qilish</button><button type="button" class="btn btn-primary" id="impSubmit" data-import-submit disabled>Talabalarni qo‘shish</button></div>`,'xwide');
 }
+const importReady=()=>{const withDup=document.getElementById('impDupOk')?.checked;return importRows.filter(r=>!r.errors.length&&(!r.dup||withDup))};
 function renderImport(){
   const el=document.getElementById('impPreview'),btn=document.getElementById('impSubmit');if(!el||!btn)return;
-  const ok=importRows.filter(r=>!r.errors.length&&!r.dup),bad=importRows.filter(r=>r.errors.length),dup=importRows.filter(r=>r.dup),tooMany=ok.length>500;
+  const ok=importReady(),bad=importRows.filter(r=>r.errors.length),dup=importRows.filter(r=>r.dup),tooMany=ok.length>3000,dupOn=document.getElementById('impDupOk')?.checked;
   btn.disabled=!ok.length||tooMany;btn.innerHTML=ok.length?`${I('check')}${ok.length} ta talabani qo‘shish`:'Talabalarni qo‘shish';
   if(!importRows.length){el.innerHTML='';return}
-  el.innerHTML=`<div class="imp-sum"><span class="chip green">${ok.length} ta tayyor</span>${dup.length?`<span class="chip amber">${dup.length} ta takroriy — qo‘shilmaydi</span>`:''}${bad.length?`<span class="chip red">${bad.length} ta xato — qo‘shilmaydi</span>`:''}${tooMany?'<span class="chip red">500 tadan ko‘p — faylni bo‘ling</span>':''}</div>
-  <div class="imp-table"><table><thead><tr><th>#</th><th>F.I.Sh.</th><th>Kafedra</th><th>Kurs</th><th>Holat</th></tr></thead><tbody>${importRows.map((r,i)=>`<tr class="${r.errors.length?'bad':''}"><td class="muted">${i+1}</td><td>${r.name?esc(r.name):'<span class="imp-err">—</span>'}</td><td>${r.dept?esc(r.dept):`<span class="imp-err">${esc(r.deptRaw)||'—'}</span>`}</td><td>${r.course?r.course+'-kurs':`<span class="imp-err">${esc(r.courseRaw)||'—'}</span>`}</td><td>${r.errors.length?`<span class="imp-err">${esc(r.errors.join('; '))}</span>`:r.dup?'<span class="chip amber">Takroriy</span>':'<span class="chip green">Tayyor</span>'}</td></tr>`).join('')}</tbody></table></div>`;
+  const ex=importMeta?.extra||[],shown=importRows.slice(0,300);
+  el.innerHTML=`<div class="imp-sum"><span class="chip green">${ok.length} ta qo‘shiladi</span>${dup.length?`<span class="chip amber">${dup.length} ta takroriy</span>`:''}${bad.length?`<span class="chip red">${bad.length} ta qatorda ism yo‘q — o‘tkaziladi</span>`:''}${tooMany?'<span class="chip red">3000 tadan ko‘p — faylni bo‘ling</span>':''}</div>
+  ${importMeta?`<p class="muted small" style="margin:10px 0 0">Aniqlangan ustunlar: <b>F.I.Sh.</b> ← ${esc(importMeta.name||'—')}${importMeta.dept?` · <b>Kafedra</b> ← ${esc(importMeta.dept)}`:''}${importMeta.course?` · <b>Kurs</b> ← ${esc(importMeta.course)}`:''}${ex.length?` · <b>Qo‘shimcha</b>: ${ex.map(esc).join(', ')}`:''}</p>`:''}
+  ${dup.length?`<label style="display:flex;gap:8px;align-items:center;margin:10px 0 0;font-weight:500"><input type="checkbox" id="impDupOk" class="pick"${dupOn?' checked':''}> Takroriy ismlarni ham qo‘shish (bir xil ismli boshqa talabalar bo‘lsa)</label>`:''}
+  <div class="imp-table"><table><thead><tr><th>#</th><th>F.I.Sh.</th><th>Kafedra</th><th>Kurs</th>${ex.slice(0,3).map(h=>`<th>${esc(h)}</th>`).join('')}<th>Holat</th></tr></thead><tbody>${shown.map((r,i)=>`<tr class="${r.errors.length?'bad':''}"><td class="muted">${i+1}</td><td>${r.name?esc(r.name):'<span class="imp-err">—</span>'}</td><td>${esc(r.dept)||'<span class="muted">—</span>'}</td><td>${r.course?r.course+'-kurs':'<span class="muted">—</span>'}</td>${ex.slice(0,3).map(h=>`<td>${esc(r.extra[h]||'')}</td>`).join('')}<td>${r.errors.length?`<span class="imp-err">${esc(r.errors.join('; '))}</span>`:r.dup?`<span class="chip amber">${dupOn?'Qo‘shiladi':'Takroriy'}</span>`:'<span class="chip green">Tayyor</span>'}</td></tr>`).join('')}</tbody></table></div>
+  ${importRows.length>shown.length?`<p class="muted small" style="margin:8px 0 0">Ko‘rinishda dastlabki ${shown.length} ta qator; qolgan ${importRows.length-shown.length} tasi ham qo‘shiladi.</p>`:''}`;
 }
 function importedModal(res){
   lastImport=res;
   const list=res.created;
   modal(`<h2>${list.length} ta talaba qo‘shildi</h2><p class="muted">Har bir talabaga profil ochildi. Talabalar quyidagi login va <b>${esc(res.password)}</b> paroli bilan kiradi, so‘ng o‘z parolini o‘rnatadi va kunlik ishlarini yuklab boradi.</p>
-  <div class="imp-table"><table><thead><tr><th>ID</th><th>F.I.Sh.</th><th>Login</th><th>Kafedra</th><th>Kurs</th></tr></thead><tbody>${list.map(s=>`<tr><td class="muted">${esc(s.id)}</td><td>${esc(s.name)}</td><td><span class="login-chip">${esc(s.login)}</span></td><td>${esc(s.dept)}</td><td>${s.course}</td></tr>`).join('')}</tbody></table></div>
+  <div class="imp-table"><table><thead><tr><th>ID</th><th>F.I.Sh.</th><th>Login</th><th>Kafedra</th><th>Kurs</th></tr></thead><tbody>${list.map(s=>`<tr><td class="muted">${esc(s.id)}</td><td>${esc(s.name)}</td><td><span class="login-chip">${esc(s.login)}</span></td><td>${esc(s.dept)||'—'}</td><td>${courseTxt(s.course)||'—'}</td></tr>`).join('')}</tbody></table></div>
   <div class="modal-actions"><button type="button" class="btn btn-ghost" data-close>Yopish</button><button type="button" class="btn btn-ghost" data-assign-imported>${I('link')}Tashkilot va o‘qituvchiga biriktirish</button><button type="button" class="btn btn-primary" data-cred-download>${I('download')}Loginlar ro‘yxatini yuklab olish</button></div>`,'xwide');
 }
 function csvCell(v){let s=String(v??'');if(/^[=+\-@\t\r]/.test(s))s="'"+s;return /[;"\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s}
@@ -840,7 +1082,7 @@ function studentTable(arr,uni,selectable=false){
   return `<div class="table-wrap"><table><thead><tr>${selectable?`<th class="pickcol"><input type="checkbox" class="pick" id="pickAll" data-ids="${esc(arr.map(s=>s.id).join(','))}"${all?' checked':''}${some?' data-some="1"':''} aria-label="Ro‘yxatdagi barcha talabalarni tanlash" title="Barchasini tanlash"></th>`:''}<th>Talaba</th><th>Kafedra</th>${uni?'<th>Amaliyot rahbari</th>':''}<th>${uni?'Holat':'Hisobotlar'}</th>${uni?'<th>Baho</th>':''}<th><span class="sr" style="position:absolute;left:-9999px">Amal</span></th></tr></thead><tbody>${arr.map(s=>{
     const reps=uni?0:state.reports.filter(r=>r.student===s.id&&r.org===session.org).length;
     const f=finalFor(s.id),g=uni?avgGrade(s.id):null,t=teacher(s.teacher),on=selectable&&selected.has(s.id);
-    const whoHTML=`<div class="who">${avatar(s.name,s.id)}<div><b>${esc(s.name)}</b><span>${s.id} · ${s.course}-kurs${uni&&s.login?' · '+esc(s.login):''}</span></div></div>`;
+    const whoHTML=`<div class="who">${avatar(s.name,s.id)}<div><b>${esc(s.name)}</b><span>${[s.id,courseTxt(s.course),uni?s.login:''].filter(Boolean).map(esc).join(' · ')}</span></div></div>`;
     return `<tr${on?' class="picked"':''}>${selectable?`<td class="pickcol"><input type="checkbox" class="pick" data-pick="${s.id}"${on?' checked':''} aria-label="${esc(s.name)} — tanlash"></td>`:''}<td>${uni?`<button class="namebtn" data-detail="${s.id}" title="Talaba kartasini ochish">${whoHTML}</button>`:whoHTML}</td><td>${esc(s.dept)}</td>${uni?`<td>${t?esc(t.name):'<span class="muted">—</span>'}</td>`:''}<td>${uni?statusChip(studentStatus(s.id)):`<span class="chip ${reps?'blue':'gray'}">${reps} ta</span>`}</td>${uni?`<td>${f?`<span class="chip ${gradeCls(f.grade)}">${f.score} ball</span>`:g?`<span class="chip ${g>=4?'green':g>=3?'amber':'red'}">${g.toFixed(1)} / 5</span>`:'<span class="muted">—</span>'}</td>`:''}
     <td style="text-align:right">${uni?`<button class="btn btn-ghost btn-sm" data-send="${s.id}" aria-label="${esc(s.name)}ni biriktirish">${I('link')}Biriktirish</button>`:`<button class="btn btn-ghost btn-sm" data-manage="${s.id}">Boshqarish ${I('arrow')}</button>`}</td></tr>`}).join('')}</tbody></table></div>`;
 }
@@ -866,18 +1108,18 @@ function reviewsList(arr,compact=false){
 function studentDetailModal(id){
   const s=student(id);if(!s)return;
   const reqs=state.requests.filter(r=>r.student===id).slice().reverse(),tasks=state.tasks.filter(t=>t.student===id),reps=state.reports.filter(r=>r.student===id).slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))),revs=state.reviews.filter(r=>r.student===id),g=avgGrade(id),today=todayISO();
-  modal(`<div class="who">${avatar(s.name,s.id,'width:52px;height:52px;font-size:16px')}<div><h2 style="margin:0">${esc(s.name)}</h2><span>${s.id} · ${esc(s.dept)} · ${s.course}-kurs</span></div><span style="margin-left:auto">${statusChip(studentStatus(id))}</span></div>
+  modal(`<div class="who">${avatar(s.name,s.id,'width:52px;height:52px;font-size:16px')}<div><h2 style="margin:0">${esc(s.name)}</h2><span>${sInfo(s)}</span></div><span style="margin-left:auto">${statusChip(studentStatus(id))}</span></div>
   <div class="kpis" style="grid-template-columns:repeat(3,minmax(0,1fr));margin:20px 0 0;gap:10px">
     <div class="card kpi" style="padding:14px"><div class="t">Hisobotlar</div><b style="font-size:26px;margin:4px 0 0">${reps.length}</b></div>
     <div class="card kpi" style="padding:14px"><div class="t">Vazifalar</div><b style="font-size:26px;margin:4px 0 0">${tasks.length}</b></div>
     <div class="card kpi" style="padding:14px"><div class="t">O‘rtacha baho</div><b style="font-size:26px;margin:4px 0 0">${g?g.toFixed(1):'—'}</b></div></div>
-  <div class="dsec"><div class="dline"><span class="muted">Login</span><span class="login-chip">${esc(s.login||s.id)}</span></div><div class="dline"><span class="muted">Amaliyot rahbari</span><b>${teacher(s.teacher)?esc(teacher(s.teacher).name):'<span class="muted">Biriktirilmagan</span>'}</b></div></div>
+  <div class="dsec"><div class="dline"><span class="muted">Login</span><span class="login-chip">${esc(s.login||s.id)}</span></div><div class="dline"><span class="muted">Amaliyot rahbari</span><b>${teacher(s.teacher)?esc(teacher(s.teacher).name):'<span class="muted">Biriktirilmagan</span>'}</b></div><div class="dline"><span class="muted">Amaliyot muddati</span><b>${periodText(periodFor(s))}</b></div>${Object.entries(extraOf(s)).map(([k,v])=>`<div class="dline"><span class="muted">${esc(k)}</span><span>${esc(v)}</span></div>`).join('')}</div>
   ${(state.finals||[]).some(f=>f.student===id)?`<div class="dsec"><h3>Yakuniy baho</h3>${state.finals.filter(f=>f.student===id).map(finalCardHTML).join('')}</div>`:''}
   <div class="dsec"><h3>So‘rovlar</h3>${reqs.length?reqs.map(r=>`<div class="dline"><span>${esc(orgs[r.org])}${r.created?` <span class="muted small">· ${ago(r.created)}</span>`:''}</span>${reqChip(r.status)}</div>`).join(''):'<p class="muted small">Hali so‘rov yuborilmagan.</p>'}</div>
   <div class="dsec"><h3>Baholar va taqrizlar</h3>${revs.length?revs.slice().reverse().map(r=>`<div class="dline" style="align-items:flex-start"><div><b>${esc(orgs[r.org])}</b>${r.text?`<p class="report-text" style="margin:4px 0 0">${esc(r.text)}</p>`:''}</div><span class="chip ${r.grade>=4?'green':r.grade>=3?'amber':'red'}">${esc(r.grade)} / 5</span></div>`).join(''):'<p class="muted small">Hali baho qo‘yilmagan.</p>'}</div>
   <div class="dsec"><h3>Vazifalar</h3>${tasks.length?tasks.map(t=>{const left=t.date?daysBetween(today,t.date):null;return `<div class="dline"><span>${esc(t.text)} <span class="muted small">· ${esc(orgs[t.org])}</span></span>${left===null?'<span class="chip gray">Muddatsiz</span>':left<0?`<span class="chip red">${fmtDate(t.date)}</span>`:`<span class="chip blue">${fmtDate(t.date)}</span>`}</div>`}).join(''):'<p class="muted small">Vazifa berilmagan.</p>'}</div>
   <div class="dsec"><h3>Kunlik hisobotlar</h3>${reps.length?reps.map(r=>{const rv=state.reviews.find(x=>x.report_id===r.id);return `<div class="dline" style="align-items:flex-start"><div><b class="small">${fmtDate(r.date)}</b> <span class="muted small">· ${esc(orgs[r.org])}</span><p class="report-text" style="margin:4px 0 0">${esc(r.text)}</p>${r.has_file?`<button class="filelink" data-download="${r.id}">${I('download')}${esc(r.filename||'Fayl')}</button>`:''}</div>${rv?`<span class="chip green">${esc(rv.grade)} / 5</span>`:'<span class="chip gray">Baholanmagan</span>'}</div>`}).join(''):'<p class="muted small">Hali hisobot yuborilmagan.</p>'}</div>
-  <div class="modal-actions"><button class="btn btn-ghost" data-close>Yopish</button><button class="btn btn-primary" data-send="${esc(id)}">${I('link')}Tashkilot va o‘qituvchiga biriktirish</button></div>`,true);
+  <div class="modal-actions"><button class="btn btn-ghost" data-close>Yopish</button><button class="btn btn-ghost" data-diary-open="${esc(id)}">${I('file')}Amaliyot daftarchasi</button><button class="btn btn-primary" data-send="${esc(id)}">${I('link')}Tashkilot va o‘qituvchiga biriktirish</button></div>`,true);
 }
 function filteredStudents(){
   const q=(document.getElementById('search')?.value||'').toLowerCase().trim(),d=document.getElementById('dept')?.value||'',st=document.getElementById('statusSel')?.value||'';
@@ -911,18 +1153,25 @@ function studentPage(){
   const finals=(state.finals||[]).filter(f=>f.student===s.id),fin=finals.slice().sort((a,b)=>b.id-a.id)[0];
   const sortedTasks=tasks.slice().sort((a,b)=>String(a.date||'9999').localeCompare(String(b.date||'9999')));
   const sentToday=reports.some(r=>r.date===today);
+  const per=periodFor(s),pst=periodState(per,today),canDiary=diaryOpen(s);
+  const minDate=per.start||'',maxDate=per.end&&per.end<today?per.end:today;
+  const periodLine=per.start?`<div class="small" style="margin-top:10px;color:rgba(255,255,255,.78)">${I('calendar')} Amaliyot: ${esc(periodText(per))}${pst.key==='active'?` · ${pst.passed}-kun, ${pst.left} kun qoldi`:pst.key==='before'?` · ${pst.days} kundan keyin boshlanadi`:' · yakunlangan'}</div>${pst.key==='active'?`<div class="progress" role="img" aria-label="Amaliyot ${pst.pct}% o‘tdi"><i style="width:${pst.pct}%"></i></div>`:''}`:'';
+  const diaryCard=canDiary&&(reports.length||fin)?`<section class="card diary-card"><span class="dico">${I('file')}</span><div class="grow"><h2>Amaliyot daftarchangiz tayyor</h2><p>${reports.length} ta yuklagan ishingiz, baholar va yakuniy natija bitta daftarchaga jamlandi. PDF, Word yoki barcha fayllar bilan ZIP qilib yuklab oling.</p></div><button class="btn btn-primary" data-diary-open="${s.id}">${I('download')}Daftarchani olish</button></section>`:'';
   app.innerHTML=`<header class="stop"><div class="stop-in"><img src="${LOGO}" alt="TIFT universiteti logosi">
     <nav class="tnav" aria-label="Sahifa bo‘limlari"><a href="#bugun" class="on">Bugungi hisobot</a><a href="#vazifalar">Vazifalar</a><a href="#baholar">Baholar</a><a href="#tarix">Tarix</a></nav>
     <div class="suser"><div class="nm"><b>${esc(s.name)}</b><span>${s.id}</span></div>${avatar(s.name,s.id)}
     <button class="iconbtn" data-refresh title="Yangilash" aria-label="Yangilash">${I('refresh')}</button><button class="iconbtn" data-password title="Parolni o‘zgartirish" aria-label="Parolni o‘zgartirish">${I('lock')}</button><button class="iconbtn" data-go="home" title="Chiqish" aria-label="Chiqish">${I('logout')}</button></div></div></header>
   <main class="swrap">
-    <section class="hello"><div><div class="eyebrow" style="color:var(--green-light)">${DAYS[now.getDay()]}, ${now.getDate()}-${MONTHS[now.getMonth()]}</div><h1>Salom, ${esc(s.name.split(' ')[1]||s.name.split(' ')[0])}! 👋</h1><p>${orgLine} · ${esc(s.dept)}</p></div>
+    <section class="hello"><div><div class="eyebrow" style="color:var(--green-light)">${DAYS[now.getDay()]}, ${now.getDate()}-${MONTHS[now.getMonth()]}</div><h1>Salom, ${esc(s.name.split(' ')[1]||s.name.split(' ')[0])}! 👋</h1><p>${orgLine}${s.dept?' · '+esc(s.dept):''}</p>${periodLine}</div>
       <div class="hstats">${reviews.length?`<div class="ring" style="background:conic-gradient(var(--green) 0 ${avg/5*100}%,rgba(255,255,255,.15) 0)" role="img" aria-label="O‘rtacha baho ${avg.toFixed(1)} / 5"><i>${avg.toFixed(1)}</i></div>`:''}${fin?`<div><b>${fin.score}</b><span>yakuniy ball</span></div>`:''}<div><b>${reports.length}</b><span>yuborilgan hisobot</span></div><div><b>${streak?'🔥 ':''}${streak}</b><span>kun ketma-ket</span></div></div></section>
     ${noticeHTML()}
+    ${diaryCard}
     <div class="sgrid">
       <section class="card pad anchor" id="bugun"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><h2 style="font-size:20px">Bugungi ishingiz</h2>${sentToday?'<span class="chip green">Bugun yuborilgan</span>':''}</div>
-      ${accepted.length?`<form id="reportForm"><div class="two"><div><label for="reporg">Tashkilot</label><select id="reporg" name="org">${accepted.map(r=>`<option value="${r.org}">${esc(orgs[r.org])}</option>`).join('')}</select></div>
-        <div><label for="repdate">Sana</label><input type="date" id="repdate" name="date" required max="${today}"></div></div>
+      ${accepted.length&&pst.key==='ended'?empty('Amaliyot yakunlandi',`Amaliyot ${fmtDate(per.end)} sanada tugadi, yangi hisobot qabul qilinmaydi. Barcha ishlaringiz amaliyot daftarchasiga jamlandi.`,'check',`<div style="margin-top:14px"><button class="btn btn-primary btn-sm" data-diary-open="${s.id}">${I('download')}Amaliyot daftarchasi</button></div>`)
+      :accepted.length&&pst.key==='before'?empty('Amaliyot hali boshlanmagan',`Amaliyot ${fmtDate(per.start)} sanada boshlanadi (${pst.days} kun qoldi). Shu kundan boshlab har kuni bajargan ishingizni yuklab borasiz.`,'calendar')
+      :accepted.length?`<form id="reportForm"><div class="two"><div><label for="reporg">Tashkilot</label><select id="reporg" name="org">${accepted.map(r=>`<option value="${r.org}">${esc(orgs[r.org])}</option>`).join('')}</select></div>
+        <div><label for="repdate">Sana</label><input type="date" id="repdate" name="date" required max="${maxDate}"${minDate?` min="${minDate}"`:''}></div></div>
         <label for="reptext">Bajarilgan ish</label><textarea id="reptext" name="text" placeholder="Bugun nimalarni bajardingiz? Qanday natijaga erishdingiz?" required maxlength="5000"></textarea>
         <label for="repfile">Fayl <span class="muted" style="font-weight:400">(ixtiyoriy)</span></label>
         <div class="drop" id="dropzone"><input id="repfile" name="file" type="file"><div class="dico">${I('up')}</div><span id="dropText">Faylni shu yerga tashlang yoki <b>kompyuterdan tanlang</b></span><div class="small" style="margin-top:4px">1 MB gacha</div></div>
@@ -957,11 +1206,11 @@ function addStudentModal(){
   modal(`<h2>Yangi talaba qo‘shish</h2><p class="muted">Profil avtomatik ochiladi: login <b>Familiya.Ism</b>, boshlang‘ich parol <b>${DEFAULT_PASSWORD}</b>. Ko‘p talaba uchun «Ro‘yxatni yuklash»dan foydalaning.</p><form id="studentForm"><label for="studentname">Talabaning F.I.Sh.</label><input id="studentname" name="name" maxlength="100" required><label for="studentdept">Kafedra</label><select id="studentdept" name="dept" required>${depts.map(d=>`<option>${esc(d)}</option>`).join('')}</select><label for="studentcourse">Kurs</label><select id="studentcourse" name="course" required>${[1,2,3,4,5,6].map(c=>`<option value="${c}">${c}-kurs</option>`).join('')}</select><div class="modal-actions"><button type="button" class="btn btn-ghost" data-close>Bekor qilish</button><button class="btn btn-primary">Talabani qo‘shish</button></div></form>`);
 }
 function createdStudentModal(s){
-  modal(`<h2>Talaba qo‘shildi</h2><p>${esc(s.name)} · ${esc(s.dept)} · ${s.course}-kurs</p><div class="credentials"><b>Login:</b> <span class="login-chip">${esc(s.login)}</span> &nbsp; <span class="muted">(${esc(s.id)})</span><br><b>Boshlang‘ich parol:</b> ${esc(DEFAULT_PASSWORD)}</div><p class="muted small" style="margin-top:12px">Talaba birinchi kirishda o‘z parolini o‘rnatadi, so‘ng kunlik ishlarini yuklab boradi.</p><div class="modal-actions"><button type="button" class="btn btn-ghost" data-add-student>Yana talaba qo‘shish</button><button type="button" class="btn btn-ghost" data-close>Keyinroq</button><button type="button" class="btn btn-primary" data-send="${esc(s.id)}">Tashkilot va o‘qituvchiga biriktirish</button></div>`);
+  modal(`<h2>Talaba qo‘shildi</h2><p>${esc(s.name)} · ${sInfo(s,false)}</p><div class="credentials"><b>Login:</b> <span class="login-chip">${esc(s.login)}</span> &nbsp; <span class="muted">(${esc(s.id)})</span><br><b>Boshlang‘ich parol:</b> ${esc(DEFAULT_PASSWORD)}</div><p class="muted small" style="margin-top:12px">Talaba birinchi kirishda o‘z parolini o‘rnatadi, so‘ng kunlik ishlarini yuklab boradi.</p><div class="modal-actions"><button type="button" class="btn btn-ghost" data-add-student>Yana talaba qo‘shish</button><button type="button" class="btn btn-ghost" data-close>Keyinroq</button><button type="button" class="btn btn-primary" data-send="${esc(s.id)}">Tashkilot va o‘qituvchiga biriktirish</button></div>`);
 }
 function manageModal(id){
   const s=student(id),f=finalFor(id,session.org);
-  modal(`<div class="who">${avatar(s.name,s.id,'width:48px;height:48px')}<div><h2 style="margin:0">${esc(s.name)}</h2><span>${s.id} · ${esc(s.dept)}${teacher(s.teacher)?' · rahbar: '+esc(teacher(s.teacher).name):''}</span></div></div><div class="choice three"><button data-task="${id}"><span class="dot">${I('task')}</span>Vazifa berish</button><button data-review="${id}"><span class="dot" style="background:var(--amber-soft);color:var(--amber)">${I('star')}</span>Kunlik baho va taqriz</button><button data-final="${id}"><span class="dot" style="background:var(--violet-soft);color:var(--violet)">${I('award')}</span>${f?`Yakuniy baho: ${f.score}`:'Yakuniy baholash'}</button></div><div class="modal-actions"><button class="btn btn-ghost" data-close>Yopish</button></div>`);
+  modal(`<div class="who">${avatar(s.name,s.id,'width:48px;height:48px')}<div><h2 style="margin:0">${esc(s.name)}</h2><span>${sInfo(s)}${teacher(s.teacher)?' · rahbar: '+esc(teacher(s.teacher).name):''}</span></div></div><div class="choice three"><button data-task="${id}"><span class="dot">${I('task')}</span>Vazifa berish</button><button data-review="${id}"><span class="dot" style="background:var(--amber-soft);color:var(--amber)">${I('star')}</span>Kunlik baho va taqriz</button><button data-final="${id}"><span class="dot" style="background:var(--violet-soft);color:var(--violet)">${I('award')}</span>${f?`Yakuniy baho: ${f.score}`:'Yakuniy baholash'}</button></div><div class="modal-actions"><button class="btn btn-ghost" data-close>Yopish</button></div>`);
 }
 function forcePasswordPage(){
   app.innerHTML=head()+`<main class="auth-wrap"><section class="card auth force">
@@ -1014,20 +1263,27 @@ document.addEventListener('click',async e=>{
     if(b.hasAttribute('data-add-student')){addStudentModal();return}
     if(b.dataset.send){await refresh();assignModal([b.dataset.send]);return}
     if(b.hasAttribute('data-import')){importModal();return}
-    if(b.hasAttribute('data-template')){downloadCSV('talabalar-royxati-namuna.csv',[['F.I.Sh.','Kafedra','Kurs'],['Tillaboyev Xojiakbar Rustamovich','Axborot texnologiyalari','3'],['Karimova Aziza Bahodirovna','Iqtisodiyot','2'],['Rasulova Madina Anvarovna','Moliya','4']]);return}
+    if(b.hasAttribute('data-template')){downloadCSV('talabalar-royxati-namuna.csv',[['№','F.I.Sh.','Kafedra','Kurs','Guruh','Telefon'],['1','Tillaboyev Xojiakbar Rustamovich','Axborot texnologiyalari','3','AT-21','+998 90 000 00 00'],['2','Karimova Aziza Bahodirovna','Iqtisodiyot','2','IQ-22',''],['3','Rasulova Madina Anvarovna','','','','']]);return}
     if(b.hasAttribute('data-import-submit')){
-      const ok=importRows.filter(r=>!r.errors.length&&!r.dup);if(!ok.length)return;
+      const ok=importReady();if(!ok.length)return;
       b.disabled=true;b.textContent='Profillar yaratilmoqda…';
-      try{const data=await api('import',{students:ok.map(({name,dept,course})=>({name,dept,course}))});state=data.state;view='students';dashboard();importedModal(data)}
+      try{const data=await api('import',{students:ok.map(({name,dept,course,extra})=>({name,dept,course,extra}))});state=data.state;view='students';dashboard();importedModal(data)}
       finally{const x=document.getElementById('impSubmit');if(x)x.disabled=false}
       return}
-    if(b.hasAttribute('data-cred-download')&&lastImport){downloadCSV(`talabalar-loginlari-${todayISO()}.csv`,[['ID','F.I.Sh.','Kafedra','Kurs','Login','Boshlang‘ich parol'],...lastImport.created.map(s=>[s.id,s.name,s.dept,s.course,s.login,lastImport.password])]);return}
+    if(b.hasAttribute('data-cred-download')&&lastImport){downloadCSV(`talabalar-loginlari-${todayISO()}.csv`,[['ID','F.I.Sh.','Kafedra','Kurs','Login','Boshlang‘ich parol'],...lastImport.created.map(s=>[s.id,s.name,s.dept,Number(s.course)||'',s.login,lastImport.password])]);return}
     if(b.hasAttribute('data-assign-imported')&&lastImport){const ids=lastImport.created.map(s=>s.id);await refresh();assignModal(ids);return}
     if(b.hasAttribute('data-assign-selected')){await refresh();assignModal([...selected]);return}
     if(b.hasAttribute('data-clear-selection')){selected.clear();applyFilters();return}
     if(b.dataset.final){await refresh();finalModal(b.dataset.final);return}
     if(b.hasAttribute('data-export-finals')){exportFinals();return}
     if(b.hasAttribute('data-add-teacher')){teacherModal();return}
+    if(b.hasAttribute('data-period')){periodModal();return}
+    if(b.hasAttribute('data-period-clear')){b.disabled=true;const data=await api('period',{start:'',end:''});state=data.state;closeModal();notice='Umumiy amaliyot muddati olib tashlandi.';dashboard();return}
+    if(b.dataset.diaryOpen){await refresh().catch(()=>{});diaryModal(b.dataset.diaryOpen);return}
+    if(b.dataset.diary){const win=b.dataset.diary==='print'?window.open('','_blank'):null;if(win)win.document.write('<p style="font:16px sans-serif;padding:24px">Amaliyot daftarchasi tayyorlanmoqda…</p>');
+      const all=[...document.querySelectorAll('[data-diary]')];all.forEach(x=>x.disabled=true);
+      try{await makeDiary(b.dataset.id,b.dataset.diary,win)}catch(err){if(win)win.close();throw err}finally{all.forEach(x=>x.disabled=false)}
+      return}
     if(b.hasAttribute('data-add-staff')){staffModal();return}
     if(b.dataset.reset){resetConfirmModal(b.dataset.reset);return}
     if(b.dataset.resetConfirm){b.disabled=true;await doReset(b.dataset.resetConfirm);return}
@@ -1060,6 +1316,9 @@ document.addEventListener('input',e=>{
 document.addEventListener('change',async e=>{
   if(e.target.dataset?.pick){e.target.checked?selected.add(e.target.dataset.pick):selected.delete(e.target.dataset.pick);applyFilters();document.querySelector(`[data-pick="${e.target.dataset.pick}"]`)?.focus();return}
   if(e.target.id==='pickAll'){const ids=(e.target.dataset.ids||'').split(',').filter(Boolean);ids.forEach(id=>e.target.checked?selected.add(id):selected.delete(id));applyFilters();document.getElementById('pickAll')?.focus();return}
+  if(e.target.id==='impDupOk'){renderImport();return}
+  if(e.target.dataset?.pfield){syncPeriod(e.target.dataset.pfield,e.target.dataset.part);return}
+  if(e.target.id==='apmode'){const box=document.getElementById('apbox');if(box){box.hidden=e.target.value!=='set';if(!box.hidden)syncPeriod('ap','start')}return}
   if(e.target.id==='impfile'){const f=e.target.files?.[0],t=document.getElementById('impText'),z=document.getElementById('impdrop');if(!f)return;
     t.innerHTML=`<b>${esc(f.name)}</b> · o‘qilmoqda…`;
     try{importRows=buildImport(await readTableFile(f));const p=document.getElementById('imppaste');if(p)p.value='';t.innerHTML=`<b>${esc(f.name)}</b> · ${importRows.length} ta qator topildi`;z?.classList.add('has-file');if(!importRows.length)t.innerHTML=`<b>${esc(f.name)}</b> · faylda ma’lumot topilmadi`}
@@ -1080,15 +1339,19 @@ document.addEventListener('submit',async e=>{
       if(fd.get('next')===DEFAULT_PASSWORD)throw Error('Boshlang‘ich paroldan boshqa parol tanlang.');
       const data=await api('password',{old:fd.get('old'),next:fd.get('next')});session.mustChange=false;if(data.state)state=data.state;notice='Parolingiz saqlandi. Xush kelibsiz!';firstRender=true;document.body.classList.remove('no-anim');startLive();show();window.scrollTo(0,0)}
     if(form==='assignForm'){
-      const ids=(f.dataset.ids||'').split(',').filter(Boolean),org=fd.get('org'),tch=fd.get('teacher');
-      if(!org&&!tch)throw Error('Tashkilot yoki o‘qituvchini tanlang.');
-      const data=await api('assign',{students:ids,org,teacher:tch});state=data.state;closeModal();
+      const ids=(f.dataset.ids||'').split(',').filter(Boolean),org=fd.get('org'),tch=fd.get('teacher'),pmode=fd.get('pmode');
+      if(!org&&!tch&&!pmode)throw Error('Tashkilot, o‘qituvchi yoki muddatni tanlang.');
+      const period=pmode==='set'?{mode:'set',start:fd.get('start'),end:fd.get('end')}:pmode==='clear'?{mode:'clear'}:null;
+      if(period?.mode==='set'&&(!period.start||!period.end||period.end<period.start))throw Error('Amaliyot muddatini to‘g‘ri belgilang.');
+      const data=await api('assign',{students:ids,org,teacher:tch,period});state=data.state;closeModal();
       const r=data.result,parts=[];
       if(r.org!==null)parts.push(r.sent?`${r.sent} ta talaba uchun «${orgs[r.org]}»ga so‘rov yuborildi`:'Yangi so‘rov yuborilmadi');
       if(r.duplicate)parts.push(`${r.duplicate} tasiga bu tashkilotga so‘rov avval yuborilgan`);
       if(r.placed)parts.push(`${r.placed} tasi allaqachon amaliyotda`);
       if(r.teacher)parts.push(`${r.count} ta talabaga amaliyot rahbari biriktirildi`);
+      if(r.period)parts.push(r.period==='set'?`${r.count} ta talabaga alohida amaliyot muddati belgilandi`:`${r.count} ta talaba umumiy muddatga qaytarildi`);
       notice=parts.join('; ')+'.';selected.clear();dashboard()}
+    if(form==='periodForm'){const start=fd.get('start'),end=fd.get('end');if(!start||!end)throw Error('Boshlanish va tugash sanasini tanlang.');if(end<start)throw Error('Tugash sanasi boshlanishidan oldin bo‘lmasin.');const data=await api('period',{start,end});state=data.state;closeModal();notice=`Amaliyot muddati belgilandi: ${periodText({start,end})}.`;dashboard()}
     if(form==='finalForm'){const v={};for(let i=1;i<=5;i++){const n=Number(fd.get('c'+i));if(!Number.isInteger(n)||n<0||n>20)throw Error('Har bir mezon 0 dan 20 gacha butun ball bo‘lishi kerak.');v['c'+i]=n}
       const data=await api('final',{student:f.dataset.id,...v,text:fd.get('text')});state=data.state;closeModal();notice='Yakuniy baho saqlandi. Talaba va universitet uni darhol ko‘radi.';dashboard()}
     if(form==='teacherForm'){const data=await api('teacher',{name:fd.get('name'),dept:fd.get('dept')});state=data.state;closeModal();notice='O‘qituvchi qo‘shildi.';dashboard()}
