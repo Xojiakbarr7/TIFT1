@@ -1647,7 +1647,7 @@ function passwordModal(){
 /* ---------- API & events ---------- */
 async function api(endpoint,body={}){
   let res;const bar=endpoint!=='state';if(bar)loadbar(true);
-  try{res=await fetch('/api/'+endpoint,{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify(body)})}
+  try{res=await fetch('/api/'+endpoint,{method:'POST',headers:{'Content-Type':'application/json',...(session?.type?{'X-Tift-Role':session.type}:{})},cache:'no-store',body:JSON.stringify(body)})}
   catch(e){if(bar)loadbar(false);throw new Error('Serverga ulanib bo‘lmadi. Server ishlayotganini tekshiring.')}
   if(bar)setTimeout(()=>loadbar(false),0);
   const data=await res.json();
@@ -1887,14 +1887,17 @@ let stateSyncing=false,pendingSync=false,live=null;
 function startLive(){
   stopLive();
   if(!window.EventSource)return;
-  live=new EventSource('/api/events');
-  live.onopen=()=>liveBadge('on');live.onerror=()=>liveBadge('off');
+  if(!session)return;
+  const es=new EventSource('/api/events?role='+encodeURIComponent(session.type));live=es;
+  es.onopen=()=>{liveBadge('on');syncLiveState()};
+  es.onerror=()=>{liveBadge('off');if(es.readyState===2&&live===es){live=null;setTimeout(()=>{if(session&&!live)startLive()},3000)}};
   live.onmessage=()=>syncLiveState();
 }
 function stopLive(){if(live){live.close();live=null}liveBadge('hide')}
 async function syncLiveState(){
   const a=document.activeElement;
   if(!session||document.hidden)return;
+  if(window.EventSource&&!live&&!session.mustChange)startLive();
   if(stateSyncing||document.getElementById('modal').innerHTML.trim()||(a&&['INPUT','TEXTAREA','SELECT'].includes(a.tagName)&&a.type!=='checkbox')||session.mustChange||(document.getElementById('reptext')?.value||'').trim()){pendingSync=true;return}
   pendingSync=false;stateSyncing=true;const activeSession=session;
   try{const ch=await refresh();if(session===activeSession){if(live&&live.readyState===1)liveBadge('on');if(ch)show()}}
