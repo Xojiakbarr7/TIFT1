@@ -27,7 +27,8 @@ Renderning bepul xizmati harakatsizlikda uxlab qoladi; birinchi so'rov sekinroq
 ishlashi mumkin.
 
 2. SINOV AKKAUNTLARI
-Super administrator: ADM-001 (bosh sahifa pastidagi «Administrator kirishi»)
+Super administrator: ADM-001 - alohida havola: <sayt manzili>/admin
+  (masalan https://tift-platform-demo.onrender.com/admin); bosh sahifada ko'rinmaydi
 O'qituvchilar (amaliyot rahbarlari): OQT-001 dan OQT-010 gacha yoki Familiya.Ism
   logini (masalan Nazarov.Alisher)
 Tashkilot rahbarlari: TAS-001 dan TAS-010 gacha
@@ -68,9 +69,12 @@ administrator «Foydalanuvchilar» bo'limida 123456 ga qaytaradi.
 - Yakuniy baholash: tashkilot amaliyot oxirida 5 mezon x 20 ball = 100 ball
   bilan baholaydi (86-100: 5, 71-85: 4, 55-70: 3, <55: 2). Universitet
   «Yakuniy baholar» bo'limida natijalarni ko'radi va Excel (CSV) ga yuklaydi.
-- Super administrator: universitet boshqaruvining hammasi (talabalar,
-  ro'yxat yuklash, biriktirish, muddat, natijalar) + administrator qo'shish
-  va istalgan hisob parolini tiklash. «Universitet xodimi» roli olib tashlandi.
+- Super administrator (cheklovsiz): universitet boshqaruvining hammasi
+  (talabalar, ro'yxat yuklash, biriktirish, muddat, natijalar) + talabani
+  tahrirlash/o'chirish, so'rovni qabul/rad/o'chirish, tashkilot qo'ygan
+  kunlik va yakuniy baholarni qo'yish/o'zgartirish/o'chirish, vazifa berish
+  va o'chirish, hisobotni o'chirish, o'qituvchini tahrirlash/o'chirish,
+  administrator qo'shish/o'chirish va istalgan hisob parolini tiklash. «Universitet xodimi» roli olib tashlandi.
 
 3. QANDAY SINASH
 - Administrator sifatida kiring, Talabalar bo'limidan talabani tanlang va tashkilotga
