@@ -27,13 +27,34 @@ Renderning bepul xizmati harakatsizlikda uxlab qoladi; birinchi so'rov sekinroq
 ishlashi mumkin.
 
 2. SINOV AKKAUNTLARI
+Super administrator: ADM-001 (bosh sahifa pastidagi «Administrator kirishi»)
 Universitet xodimi: UNI-001
 Tashkilot rahbarlari: TAS-001 dan TAS-010 gacha
-Namuna talaba hisoblari: TAL-001 dan TAL-050 gacha
+Namuna talaba hisoblari: TAL-001 dan TAL-100 gacha (yoki Ism.Familiya logini)
 Namuna hisoblarning boshlang'ich paroli: 123456
-Universitet yangi talaba qo'shganda ID va tasodifiy vaqtinchalik parol olinadi.
-Parol faqat bir marta ko'rsatiladi; uni talabaga xavfsiz yo'l bilan yetkazing.
-Kirgandan keyin talaba parolini o'zgartirsin.
+
+Talaba loginlari: universitet talaba qo'shganda yoki ro'yxat yuklaganda har
+bir talabaga profil ochiladi. Login F.I.Sh.dagi familiya va ismdan tuziladi:
+«Tillaboyev Xojiakbar Rustamovich» -> Tillaboyev.Xojiakbar (bir xil ism bo'lsa
+oxiriga 2, 3... qo'shiladi). Barcha yangi talabalarning boshlang'ich paroli
+123456. Birinchi kirishda talaba majburan o'z parolini o'rnatadi; shundan
+keyingina hisobot yuklay oladi. Parolini unutgan talabaning parolini super
+administrator «Foydalanuvchilar» bo'limida 123456 ga qaytaradi.
+
+2.1. YANGI IMKONIYATLAR
+- Ro'yxatni yuklash: Talabalar -> «Ro'yxatni yuklash». Excel (.xlsx) yoki CSV
+  fayl, yoki Excel'dan nusxalab joylashtirilgan jadval. Ustunlar (F.I.Sh.,
+  Kafedra, Kurs yoki alohida Familiya/Ism/Otasining ismi) avtomatik aniqlanadi,
+  xato va takroriy qatorlar oldindan ko'rsatiladi. Yakunda loginlar ro'yxatini
+  CSV qilib yuklab olish mumkin.
+- Belgilash (Select): talabalar jadvalida katakchalar bilan bir nechta
+  talabani belgilab, ularni birdaniga tashkilot va o'qituvchiga biriktirish.
+- O'qituvchilar: amaliyot rahbarlari ro'yxati; talabaga rahbar biriktiriladi.
+- Yakuniy baholash: tashkilot amaliyot oxirida 5 mezon x 20 ball = 100 ball
+  bilan baholaydi (86-100: 5, 71-85: 4, 55-70: 3, <55: 2). Universitet
+  «Yakuniy baholar» bo'limida natijalarni ko'radi va Excel (CSV) ga yuklaydi.
+- Super administrator: universitet panelining hammasi + xodim (universitet
+  xodimi yoki administrator) qo'shish va istalgan hisob parolini tiklash.
 
 3. QANDAY SINASH
 - Universitetga kiring, Talabalar bo'limidan talabani tanlang va tashkilotga
