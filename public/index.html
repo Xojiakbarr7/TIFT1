@@ -981,21 +981,43 @@ function buildImport(table){
   const rows=table.map(r=>Array.from(r||[],c=>String(c??'').replace(/\s+/g,' ').trim())).filter(r=>r.some(Boolean));
   importMeta=null;if(!rows.length)return [];
   const width=Math.max(...rows.map(r=>r.length));
-  const find=(h,re)=>h.findIndex(c=>re.test(c));
+  // ID, shifr, kod, JShShIR kabi ustunlar ism yoki kafedra deb olinmaydi
+  const CODE=/(^|[^\p{L}])id([^\p{L}]|$)|raqam|shifr|kod|code|jshshir|pinfl|pasport|passport|telefon|phone|номер|number|guvohnoma|reyting/u;
+  const find=(h,re)=>h.findIndex(c=>re.test(c)&&!CODE.test(c));
   const detect=h=>({fam:find(h,/^familiya|фамилия|surname|last ?name/),ism:find(h,/^(ism|ismi|имя|first ?name)$/),ota:find(h,/otasining|sharifi|отчество|middle/),
-    ni:find(h,/f\.? ?i\.? ?sh|^fish|ism.?familiya|familiya.?ism|ф\.? ?и\.? ?о|фио|full ?name|^name$|talaba|талаба|ism-?sharif|^ism$/),
+    ni:[/f\.? ?i\.? ?sh|^fish|ism.?familiya|familiya.?ism|ф\.? ?и\.? ?о|фио|full ?name|полное имя|to'?liq ism|ism-?sharif/,/^name$|^ism$|^ismi$|^talaba$|^talabalar$|talabaning|^талаба|^студент/].map(re=>find(h,re)).find(i=>i>=0)??-1,
     di:find(h,/kafedra|кафедра|yo'nalish|yonalish|fakultet|факультет|department|^dept|mutaxassislik/),ci:find(h,/^kurs|курс|course|bosqich/),
-    no:find(h,/^(№|#|n|no|t\/r|tr|т\/р|п\/п|№ п\/п|raqam|tartib)/)});
+    no:h.findIndex(c=>/^(№.*|#|n|no\.?|t\/r|tr|т\/р|п\/п|tartib.*|t\.r\.?|ketma-ketlik)$/.test(c))});
   // Sarlavha qatori: birinchi 15 qator ichidan qidiriladi (tepada jadval nomi bo‘lishi mumkin)
   let hi=-1,m=null;
   for(let i=0;i<Math.min(15,rows.length);i++){const d=detect(rows[i].map(norm)),k=d.ni>=0?d.ni:d.fam;if(k>=0&&rows[i].filter(Boolean).length>=2&&rows[i][k].length<=40){hi=i;m=d;break}}
   let headerNames=[];
-  if(hi>=0){headerNames=rows[hi];rows.splice(0,hi+1)}
+  if(hi<0){
+    // Ism ustuni nomi tanilmadi, lekin sarlavha qatori bo‘lishi mumkin: unda ism ustuni mazmunidan topiladi
+    for(let i=0;i<Math.min(15,rows.length-1);i++){
+      const h=rows[i],below=rows.slice(i+1,i+31);
+      if(h.filter(Boolean).length<2||h.some(c=>c.length>60)||h.some(looksLikeName))continue;
+      const sh=j=>{let n=0,t=0;for(const r of below)if(r[j]){t++;if(looksLikeName(r[j]))n++}return t?n/t:0};
+      const j=[...Array(h.length).keys()].sort((a,b)=>sh(b)-sh(a))[0];
+      if(j!==undefined&&sh(j)>=.6){hi=i;m={...detect(h.map(norm)),ni:j,fam:-1,ism:-1,ota:-1};break}
+    }
+  }
+  if(hi>=0){headerNames=rows[hi];rows.splice(0,hi+1);
+    // Sarlavha bo‘yicha topilgan ism ustunida ism bo‘lmasa (masalan raqamlar), ismga o‘xshagan ustun olinadi
+    const share=(j,fn)=>{let n=0,t=0;for(const r of rows){if(r[j]){t++;if(fn(r[j]))n++}}return t?n/t:0};
+    const nameCol=m.ni>=0?m.ni:m.fam;
+    if(nameCol<0||share(nameCol,v=>/\p{L}/u.test(v)&&!/\d{3,}/.test(v))<.5){
+      const best=[...Array(width).keys()].filter(j=>j!==m.no).sort((a,b)=>share(b,looksLikeName)-share(a,looksLikeName))[0];
+      if(best!==undefined&&share(best,looksLikeName)>=.5){m={...m,ni:best,fam:-1,ism:-1,ota:-1}}
+    }
+    if(m.di>=0&&(m.di===m.ni||share(m.di,v=>/\p{L}/u.test(v))<.5))m={...m,di:-1};
+    if(m.ci>=0&&m.ci===m.ni)m={...m,ci:-1};
+  }
   else{
     // Sarlavha yo‘q: ustunlar mazmuniga qarab aniqlanadi
     const share=(j,fn)=>{let n=0,t=0;for(const r of rows){if(r[j]){t++;if(fn(r[j]))n++}}return t?n/t:0};
     const cols=[...Array(width).keys()];
-    const no=cols.find(j=>share(j,v=>/^\d+[.)]?$/.test(v))>.8)??-1;
+    const no=cols.find(j=>share(j,v=>/^\d{1,5}[.)]?$/.test(v))>.8)??-1;
     const ni=cols.filter(j=>j!==no).sort((a,b)=>share(b,looksLikeName)-share(a,looksLikeName))[0]??0;
     const di=cols.find(j=>j!==ni&&j!==no&&share(j,v=>!!matchDept(v))>.5)??-1;
     const ci=cols.find(j=>j!==ni&&j!==no&&j!==di&&share(j,v=>parseCourse(v)!==null)>.8)??-1;
