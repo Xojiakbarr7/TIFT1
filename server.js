@@ -10,6 +10,11 @@ fs.mkdirSync(path.dirname(dbPath),{recursive:true});
 fs.mkdirSync(uploadsDir,{recursive:true});
 const db=new DatabaseSync(dbPath);db.exec(`PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON;
 CREATE TABLE IF NOT EXISTS accounts(id TEXT PRIMARY KEY, role TEXT NOT NULL, org INTEGER, salt TEXT NOT NULL, hash TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS account_photos(
+  account_id TEXT PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE,
+  version TEXT NOT NULL,
+  photo BLOB NOT NULL
+);
 CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY, account_id TEXT NOT NULL REFERENCES accounts(id), expires INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS students(id TEXT PRIMARY KEY, name TEXT NOT NULL, dept TEXT NOT NULL, course INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS requests(id INTEGER PRIMARY KEY AUTOINCREMENT, student TEXT NOT NULL REFERENCES students(id), org INTEGER NOT NULL, status TEXT NOT NULL, created TEXT DEFAULT CURRENT_TIMESTAMP);
@@ -71,6 +76,30 @@ db.exec('BEGIN IMMEDIATE');try{
   const setLogin=db.prepare('UPDATE accounts SET login=? WHERE id=?');for(const s of db.prepare("SELECT s.id,s.name FROM students s JOIN accounts a ON a.id=s.id WHERE a.login IS NULL ORDER BY s.id").all())setLogin.run(uniqueLogin(s.name),s.id);
   db.prepare("INSERT OR IGNORE INTO settings(key,value) VALUES ('verify_secret',?)").run(crypto.randomBytes(32).toString('hex'));
   db.exec('COMMIT')}catch(e){db.exec('ROLLBACK');throw e}
+
+function installDemoProfilePhotos(){
+  const marker='demo_profile_photos_v1';
+  const archive=path.join(root,'demo-profile-photos.json.gz');
+  if(setting(marker)||!fs.existsSync(archive))return;
+
+  const {gunzipSync}=require('node:zlib');
+  const portraits=JSON.parse(gunzipSync(fs.readFileSync(archive)).toString('utf8'));
+  const getProfile=db.prepare(`SELECT a.role,
+    CASE a.role WHEN 'report' THEN s.name WHEN 'teacher' THEN t.name ELSE a.name END AS name
+    FROM accounts a LEFT JOIN students s ON s.id=a.id LEFT JOIN teachers t ON t.id=a.id
+    WHERE a.id=?`);
+  const insert=db.prepare('INSERT OR IGNORE INTO account_photos(account_id,version,photo) VALUES (?,?,?)');
+  tx(()=>{
+    if(setting(marker))return;
+    for(const {id,role,name,jpeg} of portraits){
+      const profile=getProfile.get(id);
+      if(profile?.role!==role||profile.name!==name)continue;
+      const photo=Buffer.from(jpeg,'base64');
+      insert.run(id,crypto.createHash('sha256').update(photo).digest('hex').slice(0,24),photo);
+    }
+    db.prepare("INSERT INTO settings(key,value) VALUES (?,'1')").run(marker);
+  });
+}
 
 function uploadPath(name){
   const clean=path.basename(String(name||''));
@@ -148,10 +177,24 @@ const escHtml=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>
 function periodOf(id){const s=db.prepare('SELECT p_start,p_end FROM students WHERE id=?').get(id);return s?.p_start?{start:s.p_start,end:s.p_end||''}:{start:setting('period_start'),end:setting('period_end')}}
 function cleanExtra(v){if(!v||typeof v!=='object'||Array.isArray(v))return null;const out={};for(const [k,val] of Object.entries(v).slice(0,30)){const key=String(k).trim().slice(0,60),value=String(val??'').trim().slice(0,300);if(key&&value)out[key]=value}return Object.keys(out).length?JSON.stringify(out):null}
 function allOrgs(){return db.prepare('SELECT id,name,code FROM organizations ORDER BY id').all()}
+function photoScope(viewer){
+  if(viewer.role==='admin')return {where:'1=1',params:[]};
+  if(viewer.role==='teacher'){
+    return {where:'p.account_id=? OR p.account_id IN (SELECT id FROM students WHERE teacher=?)',params:[viewer.id,viewer.id]};
+  }
+  if(viewer.role==='org'){
+    return {where:'p.account_id IN (SELECT student FROM requests WHERE org=?)',params:[viewer.org]};
+  }
+  return {where:'p.account_id=?',params:[viewer.id]};
+}
 function snapshot(a){
   const orgList=allOrgs();
-  if(a.role==='teacher'){const mine="(SELECT id FROM students WHERE teacher=?)";const q=(sql)=>db.prepare(sql).all(a.id);const logins=new Map(db.prepare("SELECT id,login FROM accounts WHERE role='report'").all().map(r=>[r.id,r.login]));return {orgs:orgList,students:q('SELECT * FROM students WHERE teacher=? ORDER BY id').map(s=>({...s,login:logins.get(s.id)||null})),requests:q(`SELECT * FROM requests WHERE student IN ${mine} ORDER BY id`),tasks:q(`SELECT * FROM tasks WHERE student IN ${mine} ORDER BY id`),reviews:q(`SELECT * FROM reviews WHERE student IN ${mine} ORDER BY id`),reports:q(`${REPORT_COLS} WHERE student IN ${mine} ORDER BY id`),finals:q(`SELECT * FROM finals WHERE student IN ${mine} ORDER BY id`),attendance:q(`SELECT * FROM attendance WHERE student IN ${mine} ORDER BY date DESC, id DESC`),teachers:db.prepare('SELECT * FROM teachers WHERE id=?').all(a.id),settings:{period:{start:setting('period_start'),end:setting('period_end')}}}}
-  const base=snapshotBase(a);let teachers,finals;if(isStaff(a)){teachers=db.prepare('SELECT * FROM teachers ORDER BY id').all();finals=db.prepare('SELECT * FROM finals ORDER BY id').all();const logins=db.prepare("SELECT id,login FROM accounts WHERE role='report'").all(),map=new Map(logins.map(r=>[r.id,r.login]));base.students=base.students.map(s=>({...s,login:map.get(s.id)||null}))}else if(a.role==='org'){teachers=db.prepare('SELECT DISTINCT t.* FROM teachers t JOIN students s ON s.teacher=t.id JOIN requests r ON r.student=s.id WHERE r.org=? ORDER BY t.id').all(a.org);finals=db.prepare('SELECT * FROM finals WHERE org=? ORDER BY id').all(a.org)}else{teachers=db.prepare('SELECT t.* FROM teachers t JOIN students s ON s.teacher=t.id WHERE s.id=?').all(a.id);finals=db.prepare('SELECT * FROM finals WHERE student=? ORDER BY id').all(a.id)}const out={orgs:orgList,...base,teachers,finals,settings:{period:{start:setting('period_start'),end:setting('period_end')}}};if(a.role==='admin')out.accounts=db.prepare("SELECT id,role,org,name,login FROM accounts WHERE role!='report' ORDER BY role,id").all();return out}
+  const {where,params}=photoScope(a);
+  const photos=Object.fromEntries(db.prepare(
+    `SELECT p.account_id,p.version FROM account_photos p WHERE ${where} ORDER BY p.account_id`
+  ).all(...params).map(row=>[row.account_id,row.version]));
+  if(a.role==='teacher'){const mine="(SELECT id FROM students WHERE teacher=?)";const q=(sql)=>db.prepare(sql).all(a.id);const logins=new Map(db.prepare("SELECT id,login FROM accounts WHERE role='report'").all().map(r=>[r.id,r.login]));return {orgs:orgList,photos,students:q('SELECT * FROM students WHERE teacher=? ORDER BY id').map(s=>({...s,login:logins.get(s.id)||null})),requests:q(`SELECT * FROM requests WHERE student IN ${mine} ORDER BY id`),tasks:q(`SELECT * FROM tasks WHERE student IN ${mine} ORDER BY id`),reviews:q(`SELECT * FROM reviews WHERE student IN ${mine} ORDER BY id`),reports:q(`${REPORT_COLS} WHERE student IN ${mine} ORDER BY id`),finals:q(`SELECT * FROM finals WHERE student IN ${mine} ORDER BY id`),attendance:q(`SELECT * FROM attendance WHERE student IN ${mine} ORDER BY date DESC, id DESC`),teachers:db.prepare('SELECT * FROM teachers WHERE id=?').all(a.id),settings:{period:{start:setting('period_start'),end:setting('period_end')}}}}
+  const base=snapshotBase(a);let teachers,finals;if(isStaff(a)){teachers=db.prepare('SELECT * FROM teachers ORDER BY id').all();finals=db.prepare('SELECT * FROM finals ORDER BY id').all();const logins=db.prepare("SELECT id,login FROM accounts WHERE role='report'").all(),map=new Map(logins.map(r=>[r.id,r.login]));base.students=base.students.map(s=>({...s,login:map.get(s.id)||null}))}else if(a.role==='org'){teachers=db.prepare('SELECT DISTINCT t.* FROM teachers t JOIN students s ON s.teacher=t.id JOIN requests r ON r.student=s.id WHERE r.org=? ORDER BY t.id').all(a.org);finals=db.prepare('SELECT * FROM finals WHERE org=? ORDER BY id').all(a.org)}else{teachers=db.prepare('SELECT t.* FROM teachers t JOIN students s ON s.teacher=t.id WHERE s.id=?').all(a.id);finals=db.prepare('SELECT * FROM finals WHERE student=? ORDER BY id').all(a.id)}const out={orgs:orgList,photos,...base,teachers,finals,settings:{period:{start:setting('period_start'),end:setting('period_end')}}};if(a.role==='admin')out.accounts=db.prepare("SELECT id,role,org,name,login FROM accounts WHERE role!='report' ORDER BY role,id").all();return out}
 function snapshotBase(a){let students,requests,tasks,reviews,reports,attendance;if(isStaff(a)){students=db.prepare('SELECT * FROM students ORDER BY id').all();requests=db.prepare('SELECT * FROM requests ORDER BY id').all();tasks=db.prepare('SELECT * FROM tasks ORDER BY id').all();reviews=db.prepare('SELECT * FROM reviews ORDER BY id').all();reports=db.prepare(REPORT_COLS+' ORDER BY id').all();attendance=db.prepare('SELECT * FROM attendance ORDER BY date DESC, id DESC').all()}else if(a.role==='org'){students=db.prepare('SELECT DISTINCT s.* FROM students s JOIN requests r ON r.student=s.id WHERE r.org=? ORDER BY s.id').all(a.org);requests=db.prepare('SELECT * FROM requests WHERE org=? ORDER BY id').all(a.org);tasks=db.prepare('SELECT * FROM tasks WHERE org=? ORDER BY id').all(a.org);reviews=db.prepare('SELECT * FROM reviews WHERE org=? ORDER BY id').all(a.org);reports=db.prepare(REPORT_COLS+' WHERE org=? ORDER BY id').all(a.org);attendance=db.prepare('SELECT * FROM attendance WHERE org=? ORDER BY date DESC, id DESC').all(a.org)}else{students=db.prepare('SELECT * FROM students WHERE id=?').all(a.id);requests=db.prepare('SELECT * FROM requests WHERE student=? ORDER BY id').all(a.id);tasks=db.prepare('SELECT * FROM tasks WHERE student=? ORDER BY id').all(a.id);reviews=db.prepare('SELECT * FROM reviews WHERE student=? ORDER BY id').all(a.id);reports=db.prepare(REPORT_COLS+' WHERE student=? ORDER BY id').all(a.id);attendance=db.prepare('SELECT * FROM attendance WHERE student=? ORDER BY date DESC, id DESC').all(a.id)}return {students,requests,tasks,reviews,reports,attendance}}
 
 // Live updates: every open panel keeps a Server-Sent Events stream and reloads its state when anything changes.
@@ -191,6 +234,7 @@ const isHttps=req=>String(req.headers['x-forwarded-proto']||'').split(',')[0].tr
 const cookieAttr=req=>isHttps(req)?'HttpOnly; SameSite=None; Secure; Path=/':'HttpOnly; SameSite=Lax; Path=/';
 
 const FAVICON_SVG='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#0b2440"/><path d="M7 10h18v3H17.5v11h-3V13H7z" fill="#ffffff"/><circle cx="24" cy="22" r="3.5" fill="#18863c"/></svg>';
+installDemoProfilePhotos();
 http.createServer(async(req,res)=>{try{const url=new URL(req.url,'http://localhost');
 if(url.pathname==='/favicon.ico'&&req.method==='GET'){res.writeHead(200,{'Content-Type':'image/svg+xml; charset=utf-8','Cache-Control':'public, max-age=86400','X-Content-Type-Options':'nosniff'});return res.end(FAVICON_SVG)}
 if((url.pathname==='/'||url.pathname==='/admin'||url.pathname==='/admin/')&&req.method==='GET'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'});return fs.createReadStream(path.join(root,'public/index.html')).pipe(res)}
@@ -209,6 +253,20 @@ if(url.pathname==='/verify'&&req.method==='GET'){
 }
 if(url.pathname==='/api/meta'&&req.method==='GET'){const orgList=allOrgs(),admRow=db.prepare("SELECT salt,hash FROM accounts WHERE id='ADM-001'").get();return output(res,200,{orgs:orgList,depts,orgCount:orgList.length,adminDefaultPw:!!(admRow&&checkHash(DEFAULT_STUDENT_PASSWORD,admRow))})}
 if(url.pathname==='/api/events'&&req.method==='GET'){if(!account(req))return output(res,401,{error:'Tizimga qayta kiring.'});res.writeHead(200,{'Content-Type':'text/event-stream; charset=utf-8','Cache-Control':'no-store','Connection':'keep-alive','X-Accel-Buffering':'no','X-Content-Type-Options':'nosniff'});res.write(`retry: 3000\ndata: ${stateVersion}\n\n`);liveClients.add(res);req.on('close',()=>liveClients.delete(res));return}
+if(url.pathname==='/api/profile-photo'&&req.method==='GET'){
+  const viewer=account(req);
+  if(!viewer)return output(res,401,{error:'Tizimga qayta kiring.'});
+  const id=url.searchParams.get('id');
+  if(!id||id.length>80)return output(res,404,{error:'Profil rasmi topilmadi.'});
+  const {where,params}=photoScope(viewer);
+  const row=db.prepare(`SELECT p.photo,p.version FROM account_photos p WHERE p.account_id=? AND (${where})`).get(id,...params);
+  if(!row)return output(res,404,{error:'Profil rasmi topilmadi.'});
+  const etag='"'+row.version+'"';
+  const headers={'Cache-Control':'private, no-cache','ETag':etag,'X-Content-Type-Options':'nosniff'};
+  if(req.headers['if-none-match']===etag){res.writeHead(304,headers);return res.end()}
+  res.writeHead(200,{...headers,'Content-Type':'image/jpeg','Content-Length':row.photo.length});
+  return res.end(row.photo);
+}
 if(!url.pathname.startsWith('/api/'))return output(res,404,{error:'Sahifa topilmadi.'});
 if(req.method!=='POST')return output(res,405,{error:'Usul noto‘g‘ri.'});
 const origin=req.headers.origin;if(origin&&origin!=='null'){const u=new URL(origin),fwdHosts=String(req.headers['x-forwarded-host']||'').split(',').map(s=>s.trim()).filter(Boolean);if(u.host!==req.headers.host&&!fwdHosts.includes(u.host))bad('So‘rov manbasi noto‘g‘ri.',403)}
@@ -246,6 +304,31 @@ if(url.pathname==='/api/state'){
 }
 if(url.pathname==='/api/file'){const id=Number(data.id);if(!Number.isInteger(id)||id<1)bad('Fayl topilmadi.',404);const r=db.prepare('SELECT student,org,filename,file FROM reports WHERE id=?').get(id);if(!r||!r.file||(a.role==='org'&&r.org!==a.org)||(a.role==='report'&&r.student!==a.id)||(a.role==='teacher'&&!db.prepare('SELECT id FROM students WHERE id=? AND teacher=?').get(r.student,a.id)))bad('Fayl topilmadi.',404);const file=readReportFile(r.file);if(!file)bad('Fayl topilmadi.',404);return output(res,200,{filename:r.filename,file})}
 if(url.pathname==='/api/password'){let old=String(data.old||''),next=String(data.next||'');if(old.length>128||!checkHash(old,a))bad('Eski parol noto‘g‘ri.',401);if(next.length<8||next.length>128)bad('Yangi parol kamida 8 ta belgidan iborat bo‘lsin.');if(next===old)bad('Yangi parol eskisidan farq qilishi kerak.');let salt=crypto.randomBytes(16).toString('hex'),hash=crypto.scryptSync(next,salt,64).toString('hex');const rawTok=sessionToken(req),curTok=rawTok?crypto.createHash('sha256').update(rawTok).digest('hex'):'';tx(()=>{db.prepare('UPDATE accounts SET salt=?,hash=?,must_change=0 WHERE id=?').run(salt,hash,a.id);db.prepare('DELETE FROM sessions WHERE account_id=? AND token<>?').run(a.id,curTok)});return output(res,200,{ok:true,state:snapshot(a),version:stateVersion})}
+if(url.pathname==='/api/profile-photo'){
+  requireRole(a,'report','teacher','admin');
+  const id=data.id==null?a.id:text(data.id,80);
+  if(id!==a.id&&a.role!=='admin')bad('Bu profil rasmini tahrirlash uchun ruxsat yo‘q.',403);
+  const target=db.prepare("SELECT id FROM accounts WHERE id=? AND role IN ('report','teacher','admin')").get(id);
+  if(!target)bad('Profil topilmadi.',404);
+  if(data.remove===true){
+    db.prepare('DELETE FROM account_photos WHERE account_id=?').run(id);
+  }else{
+    const encoded=typeof data.photo==='string'&&data.photo.length<=175000
+      ? /^data:image\/jpeg;base64,([A-Za-z0-9+/]+={0,2})$/.exec(data.photo)?.[1]
+      : null;
+    if(!encoded)bad('Profil rasmi noto‘g‘ri yoki juda katta.');
+    const photo=Buffer.from(encoded,'base64');
+    if(photo.length<4||photo.length>128*1024||photo[0]!==0xff||photo[1]!==0xd8||
+       photo[photo.length-2]!==0xff||photo[photo.length-1]!==0xd9){
+      bad('Profil rasmi JPEG formatida va 128 KB gacha bo‘lishi kerak.');
+    }
+    const version=crypto.randomBytes(12).toString('hex');
+    db.prepare(`INSERT INTO account_photos(account_id,version,photo) VALUES (?,?,?)
+      ON CONFLICT(account_id) DO UPDATE SET version=excluded.version,photo=excluded.photo`).run(id,version,photo);
+  }
+  broadcast();
+  return output(res,200,{state:snapshot(a),version:stateVersion});
+}
 if(url.pathname==='/api/student'||url.pathname==='/api/import'){requireRole(a,'uni','admin');const list=url.pathname==='/api/import'?(Array.isArray(data.students)?data.students:[]):[data];if(!list.length)bad('Ro‘yxat bo‘sh.');if(list.length>3000)bad('Bir martada ko‘pi bilan 3000 ta talaba yuklash mumkin.');
   const rows=list.map((r,i)=>{const at=list.length>1?`${i+1}-qator: `:'',name=typeof r?.name==='string'?r.name.trim().replace(/\s+/g,' '):'',dept=typeof r?.dept==='string'?r.dept.trim().replace(/\s+/g,' ').slice(0,150):'',c=Number(r?.course),course=Number.isInteger(c)&&c>=1&&c<=6?c:0;if(!name||name.length>150)bad(at+'F.I.Sh. kiritilmagan yoki juda uzun.');return {name,dept,course,extra:cleanExtra(r?.extra)}});
   const {salt,hash}=makeHash(DEFAULT_STUDENT_PASSWORD),created=[];db.exec('BEGIN IMMEDIATE');try{let n=nextNumber('students','TAL');const addS=db.prepare('INSERT INTO students(id,name,dept,course,extra) VALUES (?,?,?,?,?)'),addA=db.prepare("INSERT INTO accounts(id,role,org,salt,hash,login,must_change) VALUES (?,'report',NULL,?,?,?,0)");for(const r of rows){const id='TAL-'+pad(n++),login=uniqueLogin(r.name);addS.run(id,r.name,r.dept,r.course,r.extra);addA.run(id,salt,hash,login);created.push({id,login,name:r.name,dept:r.dept,course:r.course})}db.exec('COMMIT')}catch(e){db.exec('ROLLBACK');throw e}broadcast();return output(res,200,{state:snapshot(a),version:stateVersion,created,password:DEFAULT_STUDENT_PASSWORD,student:created[0]})}

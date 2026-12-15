@@ -76,6 +76,15 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none!important}
 .chip.violet{background:var(--violet-soft);color:var(--violet)}
 .chip.gray{background:#eef2f6;color:var(--muted)}
 .avatar{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px;font-family:var(--display);letter-spacing:.02em;color:#fff;flex:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
+.avatar{position:relative;overflow:hidden}
+.avatar>.ico{width:52%;height:52%}
+.avatar-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.avatar-trigger{display:inline-grid;flex:none;place-items:center;padding:0;border:0;border-radius:50%;background:none;cursor:pointer}
+.avatar-trigger:hover{box-shadow:0 0 0 3px rgba(100,145,208,.3)}
+.avatar-trigger:focus-visible{outline:2px solid var(--primary);outline-offset:3px}
+.profile-photo-person{display:flex;align-items:center;gap:14px;margin:14px 0 20px}
+.profile-photo-person .avatar{width:72px;height:72px}
+.profile-photo-person small{display:block;color:var(--muted);margin-top:3px}
 .eyebrow{font-family:var(--display);font-size:12px;font-weight:700;letter-spacing:.11em;text-transform:uppercase}
 
 /* Icon badges & Cards */
@@ -564,10 +573,19 @@ function ago(ts){
   if(s<2592000)return Math.floor(s/86400)+' kun oldin';
   return fmtDate(d.toLocaleDateString('en-CA'));
 }
-const initials=n=>String(n||'?').trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase();
 const COLORS=['#1e63d6','#6b46c1','#c05621','#2f855a','#b83280','#2b6cb0','#975a16','#285e61','#9b2c2c','#4c51bf'];
 const color=k=>{let h=0;for(const c of String(k))h=(h*31+c.charCodeAt(0))>>>0;return COLORS[h%COLORS.length]};
-const avatar=(name,key,extra='')=>`<span class="avatar" style="background:${color(key||name)};${extra}" aria-hidden="true">${esc(initials(name))}</span>`;
+function avatar(name,key,extra=''){
+  const version=state.photos?.[key];
+  const src=version&&session?'/api/profile-photo?'+new URLSearchParams({id:key,role:session.type,v:version}):'';
+  return `<span class="avatar" style="background:${color(key||name)};${extra}" aria-hidden="true">${I('user')}${src?`<img class="avatar-photo" src="${esc(src)}" alt="" loading="lazy" decoding="async">`:''}</span>`;
+}
+function avatarEditButton(name,id,extra=''){
+  return `<button type="button" class="avatar-trigger" data-profile-photo="${esc(id)}" aria-label="${esc(name)} profil rasmini tahrirlash" title="Profil rasmini tahrirlash">${avatar(name,id,extra)}</button>`;
+}
+document.addEventListener('error',event=>{
+  if(event.target.matches?.('img.avatar-photo'))event.target.remove();
+},true);
 const plural=(n,w)=>`${n} ta ${w}`;
 function studentStatus(id){
   const rs=state.requests.filter(r=>r.student===id);
@@ -665,7 +683,7 @@ function dashboard(){
     <div class="side-label">${admin?'Super administrator':uni?'Universitet boshqaruvi':'Tashkilot boshqaruvi'}</div>
     <nav class="side-nav" aria-label="Bo‘limlar">${nav.map(([k,v,ic,c])=>`<button class="navbtn ${view===k?'active':''}" data-view="${k}"${view===k?' aria-current="page"':''}>${I(ic)}${v}${c?`<span class="cnt">${c}</span>`:''}</button>`).join('')}
     <div class="side-label">Hisob</div><button class="navbtn" data-password>${I('lock')}Parolni o‘zgartirish</button></nav>
-    <div class="me">${avatar(who,whoId,'background:var(--green)')}<div><b title="${esc(who)}">${esc(who)}</b><span>${whoId}</span></div><button class="out" data-go="home" title="Chiqish" aria-label="Chiqish">${I('logout')}</button></div>
+    <div class="me">${admin?avatarEditButton(who,whoId,'background:var(--green)'):avatar(who,whoId,'background:var(--green)')}<div><b title="${esc(who)}">${esc(who)}</b><span>${whoId}</span></div><button class="out" data-go="home" title="Chiqish" aria-label="Chiqish">${I('logout')}</button></div>
   </aside><main class="main">
     <div class="bar">${uni?`<div class="search">${I('search')}<input id="globalSearch" type="search" placeholder="Talaba ismi yoki ID bo‘yicha qidirish (Enter)" aria-label="Talabani qidirish" value="${esc(searchQuery)}"></div>`:`<span class="bar-title">${esc(orgs[session.org])}</span>`}<span class="spacer"></span></div>
     <div class="dash-head"><div><div class="muted" style="font-weight:500">${greeting()}</div><h1>${names[view]}</h1><p class="muted" style="margin:6px 0 0">${subs[view]}</p></div><div class="acts">${acts}</div></div>
@@ -869,7 +887,7 @@ function teachersView(){
   const ts=state.teachers||[];
   return `<section class="card"><div class="card-head"><h2>${ts.length} ta o‘qituvchi</h2><button class="btn btn-primary btn-sm" data-add-teacher>${I('plus')}O‘qituvchi qo‘shish</button></div>
   ${ts.length?`<div class="list">${ts.map(t=>{const mine=state.students.filter(s=>s.teacher===t.id),active=mine.filter(s=>['accepted','done'].includes(studentStatus(s.id))).length;
-    const acc=(state.accounts||[]).find(a=>a.id===t.id);return `<div class="row">${avatar(t.name,t.id)}<div class="grow"><b>${esc(t.name)}</b><p>${t.id} · ${esc(t.dept)}${acc?.login?` · login: <span class="login-chip">${esc(acc.login)}</span>`:''}</p></div><div class="acts"><span class="chip ${mine.length?'blue':'gray'}">${mine.length} ta talaba</span>${active?`<span class="chip green">${active} tasi amaliyotda</span>`:''}${session.type==='admin'?`<button class="btn btn-ghost btn-sm" data-reset="${esc(t.id)}">${I('key')}Parol</button><button class="btn btn-ghost btn-sm" data-adm-teacher="${esc(t.id)}">${I('user')}Tahrir</button>${admDel('admin',{action:'teacher-delete',id:t.id},'O‘qituvchi o‘chirildi',`${t.name} o‘chiriladi, unga biriktirilgan ${mine.length} ta talaba rahbarsiz qoladi.`)}`:''}</div></div>`}).join('')}</div>`
+    const acc=(state.accounts||[]).find(a=>a.id===t.id);return `<div class="row">${isAdmin()?avatarEditButton(t.name,t.id):avatar(t.name,t.id)}<div class="grow"><b>${esc(t.name)}</b><p>${t.id} · ${esc(t.dept)}${acc?.login?` · login: <span class="login-chip">${esc(acc.login)}</span>`:''}</p></div><div class="acts"><span class="chip ${mine.length?'blue':'gray'}">${mine.length} ta talaba</span>${active?`<span class="chip green">${active} tasi amaliyotda</span>`:''}${session.type==='admin'?`<button class="btn btn-ghost btn-sm" data-reset="${esc(t.id)}">${I('key')}Parol</button><button class="btn btn-ghost btn-sm" data-adm-teacher="${esc(t.id)}">${I('user')}Tahrir</button>${admDel('admin',{action:'teacher-delete',id:t.id},'O‘qituvchi o‘chirildi',`${t.name} o‘chiriladi, unga biriktirilgan ${mine.length} ta talaba rahbarsiz qoladi.`)}`:''}</div></div>`}).join('')}</div>`
   :empty('O‘qituvchi qo‘shilmagan','Talabalarni biriktirish uchun avval o‘qituvchi qo‘shing.','teacher')}</section>`;
 }
 const ROLE_NAME={admin:['violet','Super administrator'],teacher:['blue','O‘qituvchi'],org:['green','Tashkilot rahbari']};
@@ -877,7 +895,7 @@ function usersView(){
   const acc=state.accounts||[];
   return `<div class="grid"><section class="card"><div class="card-head"><h2>Xodimlar hisoblari</h2><button class="btn btn-primary btn-sm" data-add-staff>${I('plus')}Xodim qo‘shish</button></div>
   <div class="table-wrap"><table><thead><tr><th>Foydalanuvchi</th><th>Rol</th><th></th></tr></thead><tbody>${acc.map(x=>{const nm=x.role==='org'?orgs[x.org]:(x.name||x.id),r=ROLE_NAME[x.role]||['gray',x.role];
-    return `<tr><td><div class="who">${avatar(nm,x.id)}<div><b>${esc(nm)}</b><span>${x.id}${x.login?' · '+esc(x.login):''}</span></div></div></td><td><span class="chip ${r[0]}">${r[1]}</span></td><td style="text-align:right">${x.id===session.id?'<span class="muted small">Siz</span>':`<button class="btn btn-ghost btn-sm" data-reset="${esc(x.id)}">${I('key')}Parolni tiklash</button>${x.role==='admin'?admDel('admin',{action:'account-delete',id:x.id},'Hisob o‘chirildi',`${x.name||x.id} administrator hisobi o‘chiriladi.`):''}`}</td></tr>`}).join('')}</tbody></table></div></section>
+    return `<tr><td><div class="who">${x.role==='admin'||x.role==='teacher'?avatarEditButton(nm,x.id):avatar(nm,x.id)}<div><b>${esc(nm)}</b><span>${x.id}${x.login?' · '+esc(x.login):''}</span></div></div></td><td><span class="chip ${r[0]}">${r[1]}</span></td><td style="text-align:right">${x.id===session.id?'<span class="muted small">Siz</span>':`<button class="btn btn-ghost btn-sm" data-reset="${esc(x.id)}">${I('key')}Parolni tiklash</button>${x.role==='admin'?admDel('admin',{action:'account-delete',id:x.id},'Hisob o‘chirildi',`${x.name||x.id} administrator hisobi o‘chiriladi.`):''}`}</td></tr>`}).join('')}</tbody></table></div></section>
   <div class="col"><section class="card"><div class="card-head"><h3>Parolni tiklash</h3></div><div class="card-body"><p class="muted small" style="margin:0">Istalgan foydalanuvchi (talaba, o‘qituvchi, tashkilot yoki administrator) ID yoxud loginini kiriting. Talaba, o‘qituvchi va tashkilot paroli <b>${DEFAULT_PASSWORD}</b> ga, administrator paroli esa vaqtinchalik parolga tiklanadi.</p><form id="resetForm"><label for="resetid">Login yoki ID</label><input id="resetid" name="id" placeholder="Tillaboyev.Xojiakbar, OQT-001 yoki TAS-001" required maxlength="80"><button class="btn btn-primary btn-block" style="margin-top:14px">${I('key')}Parolni tiklash</button></form></div></section>
   <section class="card"><div class="card-head"><h3>Ruxsatlar</h3></div><div class="card-body small"><p style="margin:0 0 8px"><span class="chip violet">Super administrator</span> — cheksiz: talabalar, o‘qituvchilar, tashkilotlar, so‘rovlar, kunlik va yakuniy baholar, vazifa va hisobotlarni qo‘shadi, o‘zgartiradi va o‘chiradi; istalgan hisob parolini tiklaydi. Kirish: alohida <b>/admin</b> havolasi.</p><p style="margin:0 0 8px"><span class="chip blue">O‘qituvchi</span> — faqat o‘ziga biriktirilgan talabalarning hisobotlari, baholari va daftarchasini kuzatadi.</p><p style="margin:0"><span class="chip green">Tashkilot rahbari</span> — so‘rovlar, vazifalar, kunlik va yakuniy baholash.</p></div></section></div></div>`;
 }
@@ -1258,7 +1276,7 @@ function teacherDashboard(){
     <div class="side-label">Amaliyot rahbari</div>
     <nav class="side-nav" aria-label="Bo‘limlar">${nav.map(([k,v,ic,c])=>`<button class="navbtn ${view===k?'active':''}" data-view="${k}"${view===k?' aria-current="page"':''}>${I(ic)}${v}${c?`<span class="cnt">${c}</span>`:''}</button>`).join('')}
     <div class="side-label">Hisob</div><button class="navbtn" data-password>${I('lock')}Parolni o‘zgartirish</button></nav>
-    <div class="me">${avatar(me.name,me.id,'background:var(--violet)')}<div><b title="${esc(me.name)}">${esc(me.name)}</b><span>${me.id}${me.dept?' · '+esc(me.dept):''}</span></div><button class="out" data-go="home" title="Chiqish" aria-label="Chiqish">${I('logout')}</button></div>
+    <div class="me">${avatarEditButton(me.name,me.id,'background:var(--violet)')}<div><b title="${esc(me.name)}">${esc(me.name)}</b><span>${me.id}${me.dept?' · '+esc(me.dept):''}</span></div><button class="out" data-go="home" title="Chiqish" aria-label="Chiqish">${I('logout')}</button></div>
   </aside><main class="main">
     <div class="bar"><span class="bar-title">${esc(me.name)} — amaliyot rahbari</span><span class="spacer"></span></div>
     <div class="dash-head"><div><div class="muted" style="font-weight:500">${greeting()}</div><h1>${names[view]}</h1><p class="muted" style="margin:6px 0 0">${subs[view]}</p></div><div class="acts"><button class="btn btn-ghost btn-sm" data-refresh>${I('refresh')}Yangilash</button></div></div>
@@ -1697,7 +1715,7 @@ function studentDetailModal(id){
     tabBody=`<div class="dsec"><h3>Davomat (${pCnt} keldi · ${eCnt} sababli · ${aCnt} kelmadi)</h3>${att.length?att.map(a=>`<div class="dline"><div><b>${fmtDate(a.date)}</b> <span class="muted small">· ${esc(orgs[a.org])}${a.check_in?' · '+esc(a.check_in)+(a.check_out?' – '+esc(a.check_out):''):''}</span>${a.reason?`<div class="small muted">${esc(a.reason)}</div>`:''}</div><span class="adm-row">${attChip(a.status)}${isAdmin()?admDel('admin',{action:'attendance-delete',id:a.id},'Davomat yozuvi o‘chirildi',`${fmtDate(a.date)} sanasidagi davomat yozuvi o‘chiriladi.`):''}</span></div>`).join(''):'<p class="muted small">Hali davomat qayd etilmagan.</p>'}</div>`;
   }
   else tabBody=`${finals.length?`<div class="dsec"><h3>Yakuniy baho</h3>${finals.map(f=>finalCardHTML(f)+admFinalTools(f)).join('')}</div>`:''}<div class="dsec"><h3>Baholar va taqrizlar</h3>${revs.length?revs.slice().reverse().map(r=>`<div class="dline" style="align-items:flex-start"><div><b>${esc(orgs[r.org])}</b>${r.text?`<p class="report-text" style="margin:4px 0 0">${esc(r.text)}</p>`:''}</div><span class="adm-row">${r.status==='revision'?'<span class="chip amber">Qayta ishlashda</span>':`<span class="chip ${r.grade>=4?'green':r.grade>=3?'amber':'red'}">${esc(r.grade)} / 5</span>`}${admReviewTools(r)}</span></div>`).join(''):'<p class="muted small">Hali baho qo‘yilmagan.</p>'}</div>`;
-  modal(`<div class="who">${avatar(s.name,s.id,'width:52px;height:52px;font-size:16px')}<div><h2 style="margin:0">${esc(s.name)}</h2><span>${sInfo(s)}</span></div><span style="margin-left:auto">${statusChip(studentStatus(id))}</span></div>
+  modal(`<div class="who">${isAdmin()?avatarEditButton(s.name,s.id,'width:52px;height:52px'):avatar(s.name,s.id,'width:52px;height:52px')}<div><h2 style="margin:0">${esc(s.name)}</h2><span>${sInfo(s)}</span></div><span style="margin-left:auto">${statusChip(studentStatus(id))}</span></div>
   ${admStudentTools(s)}
   <div class="kpis" style="grid-template-columns:repeat(3,minmax(0,1fr));margin:16px 0 0;gap:10px">
     <div class="card kpi" style="padding:14px"><div class="t">Hisobotlar</div><b style="font-size:24px;margin:4px 0 0">${reps.length}</b></div>
@@ -1765,7 +1783,7 @@ function studentPage(){
     ${myAtt.length?`<div class="att-hist"><span class="muted small">So‘nggi kunlar:</span>${myAtt.slice(0,5).map(a=>`<span class="att-pill"><b>${fmtDate(a.date)}</b> ${attChip(a.status)}${a.check_in?`<span class="num muted">${esc(a.check_in)}${a.check_out?'–'+esc(a.check_out):''}</span>`:''}</span>`).join('')}</div>`:''}</section>`;
   app.innerHTML=`<header class="stop"><div class="stop-in"><img src="${LOGO}" alt="TIFT universiteti logosi">
     <nav class="tnav" aria-label="Sahifa bo‘limlari">${accepted.length?'<a href="#davomat">Davomat</a>':''}<a href="#bugun" class="on">Bugungi hisobot</a><a href="#vazifalar">Vazifalar</a><a href="#baholar">Baholar</a><a href="#tarix">Tarix</a></nav>
-    <div class="suser"><div class="nm"><b>${esc(s.name)}</b><span>${s.id}</span></div>${avatar(s.name,s.id)}
+    <div class="suser"><div class="nm"><b>${esc(s.name)}</b><span>${s.id}</span></div>${avatarEditButton(s.name,s.id)}
     <button class="iconbtn" data-refresh title="Yangilash" aria-label="Yangilash">${I('refresh')}<span class="btn-lbl">Yangilash</span></button><button class="iconbtn" data-password title="Parolni o‘zgartirish" aria-label="Parolni o‘zgartirish">${I('lock')}<span class="btn-lbl">Parol</span></button><button class="iconbtn" data-go="home" title="Chiqish" aria-label="Chiqish">${I('logout')}<span class="btn-lbl">Chiqish</span></button></div></div></header>
   <main class="swrap">
     <section class="hello"><div><div class="eyebrow" style="color:var(--green-light)">${DAYS[now.getDay()]}, ${now.getDate()}-${MONTHS[now.getMonth()]}</div><h1>Salom, ${esc(s.name.split(' ')[1]||s.name.split(' ')[0])}!</h1><p>${orgLine}${s.dept?' · '+esc(s.dept):''}</p>${periodLine}</div>
@@ -1859,6 +1877,39 @@ function confirmRejectModal(id){
   const r=state.requests.find(x=>String(x.id)===String(id)),s=r&&student(r.student);
   modal(`<h2>So‘rovni rad etasizmi?</h2><p class="muted">${esc(s?.name||'Talaba')} amaliyot so‘rovi rad etiladi. Universitet uni boshqa tashkilotga yo‘naltirishi mumkin bo‘ladi.</p><div class="modal-actions"><button type="button" class="btn btn-ghost" data-close>Bekor qilish</button><button type="button" class="btn btn-danger" data-reject-confirm="${esc(id)}">Ha, rad etish</button></div>`);
 }
+function profilePhotoModal(id){
+  const profile=student(id)||teacher(id)||(state.accounts||[]).find(a=>a.id===id);
+  const name=profile?.name||(id===session.id?session.name:'')||id;
+  lastDetailId=null;
+  modal(`<h2>Profil rasmi</h2><div class="profile-photo-person">${avatar(name,id)}<div><b>${esc(name)}</b><small>${esc(id)}</small></div></div>
+    <form id="profilePhotoForm" data-id="${esc(id)}">
+      <label for="profilePhotoFile">Profil uchun rasm tanlang</label>
+      <input id="profilePhotoFile" name="photo" type="file" accept="image/jpeg,image/png,image/webp" required aria-describedby="profilePhotoHint">
+      <small id="profilePhotoHint" class="muted">JPG, PNG yoki WebP. 10 MB gacha.</small>
+      <div class="modal-actions"><button type="button" class="btn btn-ghost" data-close>Yopish</button>
+      ${state.photos?.[id]?'<button type="submit" name="action" value="remove" class="btn btn-ghost" formnovalidate>Rasmni olib tashlash</button>':''}
+      <button type="submit" name="action" value="save" class="btn btn-primary">Saqlash</button></div>
+    </form>`);
+}
+async function profilePhotoData(file){
+  if(!file?.size||!['image/jpeg','image/png','image/webp'].includes(file.type)){
+    throw Error('JPG, PNG yoki WebP rasm tanlang.');
+  }
+  if(file.size>10*1024*1024)throw Error('Rasm 10 MB dan katta bo‘lmasin.');
+  let image;
+  try{image=await createImageBitmap(file)}catch{throw Error('Rasmni ochib bo‘lmadi.')}
+  try{
+    const square=Math.min(image.width,image.height);
+    const size=Math.min(square,320);
+    const canvas=document.createElement('canvas');
+    canvas.width=canvas.height=size;
+    const ctx=canvas.getContext('2d');
+    ctx.fillStyle='#ffffff';
+    ctx.fillRect(0,0,size,size);
+    ctx.drawImage(image,(image.width-square)/2,(image.height-square)/2,square,square,0,0,size,size);
+    return canvas.toDataURL('image/jpeg',0.85);
+  }finally{image.close()}
+}
 function passwordModal(){
   modal(`<h2>Parolni o‘zgartirish</h2><form id="passwordForm"><label for="oldpass">Eski parol</label>${pwField('oldpass','old','','required autocomplete="current-password"')}<label for="newpass">Yangi parol (kamida 8 belgi)</label>${pwField('newpass','next','','required minlength="8" maxlength="128" autocomplete="new-password"')}<label for="newpass2">Yangi parolni takrorlang</label>${pwField('newpass2','next2','','required minlength="8" maxlength="128" autocomplete="new-password"')}<div class="modal-actions"><button type="button" class="btn btn-ghost" data-close>Bekor qilish</button><button class="btn btn-primary">Saqlash</button></div></form>`);
 }
@@ -1895,6 +1946,7 @@ document.addEventListener('click',async e=>{
     if(b.dataset.repPage){repPage=Math.max(1,Number(b.dataset.repPage)||1);const rl=document.getElementById('rep-list');if(rl)rl.innerHTML=pagedReportsHTML(currentReportsBase(),session?.type==='org',session?.type!=='report');return}
     if(b.dataset.dtab){detailTab=b.dataset.dtab;if(lastDetailId)studentDetailModal(lastDetailId);return}
     if(b.hasAttribute('data-refresh')){b.classList.add('spinning');try{const ch=await refresh(true);show();toast(ch?'Ma’lumotlar yangilandi':'Hammasi dolzarb',ch?'Eng so‘nggi ma’lumotlar yuklandi.':'Yangi o‘zgarish yo‘q.','green','check')}finally{setTimeout(()=>b.classList.remove('spinning'),550)}return}
+    if(b.dataset.profilePhoto){profilePhotoModal(b.dataset.profilePhoto);return}
     if(b.hasAttribute('data-password')){passwordModal();return}
     if(b.hasAttribute('data-close')){closeModal();lastDetailId=null;return}
     if(b.hasAttribute('data-adm-back')){if(lastDetailId&&student(lastDetailId))studentDetailModal(lastDetailId);else closeModal();return}
@@ -2016,6 +2068,27 @@ document.addEventListener('change',async e=>{
 document.addEventListener('submit',async e=>{
   e.preventDefault();
   const f=e.target,fd=new FormData(f),form=f.getAttribute('id'),btn=f.querySelector('button[type=submit],button.btn-primary');
+  if(form==='profilePhotoForm'){
+    const editor=session;
+    const buttons=[...f.querySelectorAll('button[type=submit]')];
+    buttons.forEach(button=>button.disabled=true);
+    try{
+      const remove=e.submitter?.value==='remove';
+      const body=remove?{id:f.dataset.id,remove:true}:{id:f.dataset.id,photo:await profilePhotoData(fd.get('photo'))};
+      if(session!==editor)return;
+      const data=await api('profile-photo',body);
+      if(session!==editor)return;
+      applyState(data.state,data.version);
+      closeModal();
+      show();
+      toast(remove?'Profil rasmi olib tashlandi':'Profil rasmi saqlandi','','green','check');
+    }catch(err){
+      toast('Profil rasmini saqlab bo‘lmadi',err.message,'red','info');
+    }finally{
+      buttons.forEach(button=>button.disabled=false);
+    }
+    return;
+  }
   if(btn)btn.disabled=true;
   try{
     if(form==='passwordForm'){if(fd.get('next')!==fd.get('next2'))throw Error('Yangi parollar bir xil emas.');await api('password',{old:fd.get('old'),next:fd.get('next')});if(session.id==='ADM-001')adminDefaultPw=false;closeModal();notice='Parol o‘zgartirildi.';show()}
