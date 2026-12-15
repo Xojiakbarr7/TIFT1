@@ -1,4 +1,5 @@
 tift.sqlite
 tift.sqlite-shm
 tift.sqlite-wal
+uploads/
 node_modules/
