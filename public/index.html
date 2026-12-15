@@ -627,10 +627,10 @@ function home(){
 }
 function login(type){
   loginType=type;history.replaceState(null,'',type==='admin'?'/admin':'/');
-  const meta={teacher:['O‘qituvchi — amaliyot rahbari','teacher','var(--primary-soft)','var(--primary)','Familiya.Ism','Login: <b>Familiya.Ism</b> (masalan, <b>Nazarov.Alisher</b>) yoki ID (<b>OQT-001</b>)<br>Boshlang‘ich parol: <b>123456</b> — birinchi kirishda o‘zingizning parolingizga almashtirasiz.'],
-    org:['Tashkilot rahbari','building','var(--green-soft)','var(--green)','TAS-001','ID: <b>TAS-001</b> – <b>'+esc(orgList[orgList.length-1]?.code||'TAS-010')+'</b> &nbsp; Boshlang‘ich parol: <b>123456</b> — birinchi kirishda almashtiriladi.'],
-    report:['Talaba — kunlik hisobot','upload','var(--violet-soft)','var(--violet)','Familiya.Ism','Login: <b>Familiya.Ism</b> (masalan, <b>Tillaboyev.Xojiakbar</b>) yoki ID raqamingiz<br>Boshlang‘ich parol: <b>123456</b> — birinchi kirishda o‘zingizning parolingizga almashtirasiz.'],
-    admin:['Super administrator','shield','var(--navy)','#fff','ADM-001','ID: <b>ADM-001</b> &nbsp; Boshlang‘ich parol: <b>123456</b> — birinchi kirishda shaxsiy parol o‘rnatasiz.']}[type];
+  const meta={teacher:['O‘qituvchi — amaliyot rahbari','teacher','var(--primary-soft)','var(--primary)','Familiya.Ism','Login: <b>Familiya.Ism</b> (masalan, <b>Nazarov.Alisher</b>) yoki ID (<b>OQT-001</b>)<br>Boshlang‘ich parol: <b>123456</b>'],
+    org:['Tashkilot rahbari','building','var(--green-soft)','var(--green)','TAS-001','ID: <b>TAS-001</b> – <b>'+esc(orgList[orgList.length-1]?.code||'TAS-010')+'</b> &nbsp; Boshlang‘ich parol: <b>123456</b>'],
+    report:['Talaba — kunlik hisobot','upload','var(--violet-soft)','var(--violet)','Familiya.Ism','Login: <b>Familiya.Ism</b> (masalan, <b>Tillaboyev.Xojiakbar</b>) yoki ID raqamingiz<br>Boshlang‘ich parol: <b>123456</b>'],
+    admin:['Super administrator','shield','var(--navy)','#fff','ADM-001','ID: <b>ADM-001</b> &nbsp; Boshlang‘ich parol: <b>123456</b>']}[type];
   app.innerHTML=head()+`<main class="auth-wrap"><section class="card auth">
   <span class="ric" style="background:${meta[2]};color:${meta[3]}">${I(meta[1])}</span>
   <h2>${meta[0]}</h2><p class="muted" style="margin:0">Davom etish uchun ID va parolingizni kiriting.</p>
@@ -885,7 +885,7 @@ function teacherModal(){
   modal(`<h2>O‘qituvchi qo‘shish</h2><p class="muted">O‘qituvchi talabalarga amaliyot rahbari sifatida biriktiriladi.</p><form id="teacherForm"><label for="tname">F.I.Sh.</label><input id="tname" name="name" maxlength="100" required placeholder="Nazarov Alisher"><label for="tdept">Kafedra</label><select id="tdept" name="dept">${depts.map(d=>`<option>${esc(d)}</option>`).join('')}</select><div class="modal-actions"><button type="button" class="btn btn-ghost" data-close>Bekor qilish</button><button class="btn btn-primary">Qo‘shish</button></div></form>`);
 }
 function staffModal(){
-  modal(`<h2>Xodim qo‘shish</h2><p class="muted">ID va bir martalik vaqtinchalik parol avtomatik beriladi. Xodim birinchi kirishda parolini almashtiradi.</p><form id="staffForm"><label for="sname">F.I.Sh.</label><input id="sname" name="name" maxlength="100" required><label for="srole">Rol</label><select id="srole" name="role"><option value="admin">Super administrator</option></select><p class="muted small" style="margin:8px 0 0">O‘qituvchilar «O‘qituvchilar» bo‘limida qo‘shiladi va hisobi avtomatik ochiladi.</p><div class="modal-actions"><button type="button" class="btn btn-ghost" data-close>Bekor qilish</button><button class="btn btn-primary">Hisob yaratish</button></div></form>`);
+  modal(`<h2>Xodim qo‘shish</h2><p class="muted">ID va bir martalik vaqtinchalik parol avtomatik beriladi.</p><form id="staffForm"><label for="sname">F.I.Sh.</label><input id="sname" name="name" maxlength="100" required><label for="srole">Rol</label><select id="srole" name="role"><option value="admin">Super administrator</option></select><p class="muted small" style="margin:8px 0 0">O‘qituvchilar «O‘qituvchilar» bo‘limida qo‘shiladi va hisobi avtomatik ochiladi.</p><div class="modal-actions"><button type="button" class="btn btn-ghost" data-close>Bekor qilish</button><button class="btn btn-primary">Hisob yaratish</button></div></form>`);
 }
 function credModal(title,lines,note){
   modal(`<h2>${title}</h2><div class="credentials">${lines}</div><p class="muted small" style="margin-top:12px">${note}</p><div class="modal-actions"><button type="button" class="btn btn-primary" data-close>Tushunarli</button></div>`);
@@ -895,7 +895,7 @@ function resetConfirmModal(id){
 }
 async function doReset(id){
   const d=await api('reset',{id}),a=d.account;
-  credModal('Parol tiklandi',`<b>${a.role==='report'?'Login':'ID'}:</b> ${esc(a.login||a.id)}<br><b>${a.role==='report'?'Parol':'Vaqtinchalik parol'}:</b> ${esc(a.temporaryPassword)}`,a.role==='report'?'Talaba shu parol bilan kirib, darhol o‘z parolini o‘rnatadi.':'Parol faqat hozir ko‘rsatiladi. Xodimga xavfsiz yo‘l bilan yetkazing; kirganda u yangi parol o‘rnatadi.');
+  credModal('Parol tiklandi',`<b>${a.role==='report'?'Login':'ID'}:</b> ${esc(a.login||a.id)}<br><b>${a.role==='report'?'Parol':'Vaqtinchalik parol'}:</b> ${esc(a.temporaryPassword)}`,a.role==='report'?'Talaba shu parol bilan tizimga kirishi mumkin.':'Parol faqat hozir ko‘rsatiladi. Xodimga xavfsiz yo‘l bilan yetkazing.');
 }
 
 /* ---------- Amaliyot muddati ---------- */
@@ -1305,7 +1305,7 @@ function teacherEditModal(id){
   <div class="modal-actions"><button type="button" class="btn btn-ghost" data-close>Bekor qilish</button><button class="btn btn-primary">${I('check')}Saqlash</button></div></form>`);
 }
 function orgModal(){
-  modal(`<h2>Yangi tashkilot qo‘shish</h2><p class="muted">Hamkor tashkilot va uning kirish hisobi (TAS-xxx) avtomatik yaratiladi. Boshlang‘ich parol birinchi kirishda almashtiriladi.</p><form id="orgForm"><label for="orgname">Tashkilot nomi</label><input id="orgname" name="name" required maxlength="150" placeholder="Masalan, Yulduz texnoparki"><div class="modal-actions"><button type="button" class="btn btn-ghost" data-close>Bekor qilish</button><button class="btn btn-primary">${I('plus')}Qo‘shish</button></div></form>`);
+  modal(`<h2>Yangi tashkilot qo‘shish</h2><p class="muted">Hamkor tashkilot va uning kirish hisobi (TAS-xxx) avtomatik yaratiladi.</p><form id="orgForm"><label for="orgname">Tashkilot nomi</label><input id="orgname" name="name" required maxlength="150" placeholder="Masalan, Yulduz texnoparki"><div class="modal-actions"><button type="button" class="btn btn-ghost" data-close>Bekor qilish</button><button class="btn btn-primary">${I('plus')}Qo‘shish</button></div></form>`);
 }
 function orgEditModal(id){
   const o=orgList.find(x=>x.id===Number(id));if(!o)return;
@@ -1581,7 +1581,7 @@ function renderImport(){
 function importedModal(res){
   lastImport=res;
   const list=res.created;
-  modal(`<h2>${list.length} ta talaba qo‘shildi</h2><p class="muted">Har bir talabaga profil ochildi. Talabalar quyidagi login va <b>${esc(res.password)}</b> paroli bilan kiradi, so‘ng o‘z parolini o‘rnatadi va kunlik ishlarini yuklab boradi.</p>
+  modal(`<h2>${list.length} ta talaba qo‘shildi</h2><p class="muted">Har bir talabaga profil ochildi. Talabalar quyidagi login va <b>${esc(res.password)}</b> paroli bilan tizimga kirib, kunlik ishlarini yuklab boradi.</p>
   <div class="imp-table"><table><thead><tr><th>ID</th><th>F.I.Sh.</th><th>Login</th><th>Kafedra</th><th>Kurs</th></tr></thead><tbody>${list.map(s=>`<tr><td class="muted">${esc(s.id)}</td><td>${esc(s.name)}</td><td><span class="login-chip">${esc(s.login)}</span></td><td>${esc(s.dept)||'—'}</td><td>${courseTxt(s.course)||'—'}</td></tr>`).join('')}</tbody></table></div>
   <div class="modal-actions"><button type="button" class="btn btn-ghost" data-close>Yopish</button><button type="button" class="btn btn-ghost" data-assign-imported>${I('link')}Tashkilot va o‘qituvchiga biriktirish</button><button type="button" class="btn btn-primary" data-cred-download>${I('download')}Loginlar ro‘yxatini yuklab olish</button></div>`,'xwide');
 }
@@ -1816,7 +1816,7 @@ function addStudentModal(){
   modal(`<h2>Yangi talaba qo‘shish</h2><p class="muted">Profil avtomatik ochiladi: login <b>Familiya.Ism</b>, boshlang‘ich parol <b>${DEFAULT_PASSWORD}</b>. Ko‘p talaba uchun «Ro‘yxatni yuklash»dan foydalaning.</p><form id="studentForm"><label for="studentname">Talabaning F.I.Sh.</label><input id="studentname" name="name" maxlength="100" required><label for="studentdept">Kafedra</label><select id="studentdept" name="dept" required>${depts.map(d=>`<option>${esc(d)}</option>`).join('')}</select><label for="studentcourse">Kurs</label><select id="studentcourse" name="course" required>${[1,2,3,4,5,6].map(c=>`<option value="${c}">${c}-kurs</option>`).join('')}</select><div class="modal-actions"><button type="button" class="btn btn-ghost" data-close>Bekor qilish</button><button class="btn btn-primary">Talabani qo‘shish</button></div></form>`);
 }
 function createdStudentModal(s){
-  modal(`<h2>Talaba qo‘shildi</h2><p>${esc(s.name)} · ${sInfo(s,false)}</p><div class="credentials"><b>Login:</b> <span class="login-chip">${esc(s.login)}</span> &nbsp; <span class="muted">(${esc(s.id)})</span><br><b>Boshlang‘ich parol:</b> ${esc(DEFAULT_PASSWORD)}</div><p class="muted small" style="margin-top:12px">Talaba birinchi kirishda o‘z parolini o‘rnatadi, so‘ng kunlik ishlarini yuklab boradi.</p><div class="modal-actions"><button type="button" class="btn btn-ghost" data-add-student>Yana talaba qo‘shish</button><button type="button" class="btn btn-ghost" data-close>Keyinroq</button><button type="button" class="btn btn-primary" data-send="${esc(s.id)}">Tashkilot va o‘qituvchiga biriktirish</button></div>`);
+  modal(`<h2>Talaba qo‘shildi</h2><p>${esc(s.name)} · ${sInfo(s,false)}</p><div class="credentials"><b>Login:</b> <span class="login-chip">${esc(s.login)}</span> &nbsp; <span class="muted">(${esc(s.id)})</span><br><b>Boshlang‘ich parol:</b> ${esc(DEFAULT_PASSWORD)}</div><p class="muted small" style="margin-top:12px">Talaba shu login va parol bilan tizimga kirib, kunlik ishlarini yuklab boradi.</p><div class="modal-actions"><button type="button" class="btn btn-ghost" data-add-student>Yana talaba qo‘shish</button><button type="button" class="btn btn-ghost" data-close>Keyinroq</button><button type="button" class="btn btn-primary" data-send="${esc(s.id)}">Tashkilot va o‘qituvchiga biriktirish</button></div>`);
 }
 function manageModal(id){
   const s=student(id),f=finalFor(id,session.org),tasks=state.tasks.filter(t=>t.student===id&&t.org===session.org);
@@ -1828,18 +1828,6 @@ function excusedModal(studentId,org,defDate=todayISO(),isStaffMode=false){
   <label for="exdate">Sana</label><input type="date" id="exdate" name="date" required value="${esc(defDate)}"${p.start?` min="${p.start}"`:''}${p.end?` max="${p.end}"`:''}>
   <label for="exreason">Sabab${isStaffMode?' (ixtiyoriy)':' (majburiy)'}</label><textarea id="exreason" name="reason" maxlength="400"${isStaffMode?'':' required'} placeholder="Masalan, universitetdagi imtihon yoki kasallik sababli"></textarea>
   <div class="modal-actions"><button type="button" class="btn btn-ghost" data-close>Bekor qilish</button><button class="btn btn-primary">Saqlash</button></div></form>`);
-}
-function forcePasswordPage(){
-  app.innerHTML=head()+`<main class="auth-wrap"><section class="card auth force">
-  <span class="ric" style="background:var(--amber-soft);color:var(--amber)">${I('lock')}</span>
-  <h2>Yangi parol o‘rnating</h2><p class="muted" style="margin:0">Xavfsizlik uchun boshlang‘ich parolni o‘zingizning shaxsiy parolingizga almashtiring. Keyingi safar shu parol bilan kirasiz.</p>
-  ${session.login?`<div class="credentials"><b>Sizning loginingiz:</b> <span class="login-chip">${esc(session.login)}</span></div>`:''}
-  <form id="forcePasswordForm"><label for="fold">Hozirgi (boshlang‘ich) parol</label>${pwField('fold','old','','required autocomplete="current-password"')}
-  <label for="fnew">Yangi parol (kamida 8 belgi)</label>${pwField('fnew','next','','required minlength="8" maxlength="128" autocomplete="new-password"')}
-  <label for="fnew2">Yangi parolni takrorlang</label>${pwField('fnew2','next2','','required minlength="8" maxlength="128" autocomplete="new-password"')}
-  <div id="force-error"></div><button class="btn btn-primary btn-block" type="submit">Parolni saqlash va davom etish ${I('arrow')}</button></form>
-  </section></main>`;
-  setTimeout(()=>document.getElementById('fold')?.focus(),50);
 }
 function taskModal(id,org=''){
   modal(`<h2>Vazifa berish</h2><p class="muted">${esc(student(id).name)}${org!==''?' · '+esc(orgs[org]):''}</p><form id="taskForm" data-id="${id}" data-org="${org}"><label for="tasktext">Vazifa tavsifi</label><textarea name="text" id="tasktext" required placeholder="Bajarilishi kerak bo‘lgan ish"></textarea><label for="taskdate">Bajarish muddati</label><input type="date" name="date" id="taskdate" min="${todayISO()}"><div class="modal-actions"><button type="button" class="btn btn-ghost" data-close>Bekor qilish</button><button class="btn btn-primary">Vazifani saqlash</button></div></form>`);
@@ -1894,7 +1882,7 @@ async function refresh(force=false){
   if(changed&&prev)try{announce(prev,state)}catch(e){console.warn(e)}
   return changed;
 }
-function show(){session.mustChange?forcePasswordPage():session.type==='report'?studentPage():dashboard()}
+function show(){session.type==='report'?studentPage():dashboard()}
 document.addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;
   try{
@@ -2030,11 +2018,7 @@ document.addEventListener('submit',async e=>{
   const f=e.target,fd=new FormData(f),form=f.getAttribute('id'),btn=f.querySelector('button[type=submit],button.btn-primary');
   if(btn)btn.disabled=true;
   try{
-    if(form==='passwordForm'){if(fd.get('next')!==fd.get('next2'))throw Error('Yangi parollar bir xil emas.');await api('password',{old:fd.get('old'),next:fd.get('next')});closeModal();notice='Parol o‘zgartirildi.';show()}
-    if(form==='forcePasswordForm'){
-      if(fd.get('next')!==fd.get('next2'))throw Error('Yangi parollar bir xil emas.');
-      if(fd.get('next')===DEFAULT_PASSWORD)throw Error('Boshlang‘ich paroldan boshqa parol tanlang.');
-      const data=await api('password',{old:fd.get('old'),next:fd.get('next')});session.mustChange=false;if(session.id==='ADM-001')adminDefaultPw=false;applyState(data.state,data.version);notice='Parolingiz saqlandi. Xush kelibsiz!';firstRender=true;document.body.classList.remove('no-anim');startLive();show();window.scrollTo(0,0)}
+    if(form==='passwordForm'){if(fd.get('next')!==fd.get('next2'))throw Error('Yangi parollar bir xil emas.');await api('password',{old:fd.get('old'),next:fd.get('next')});if(session.id==='ADM-001')adminDefaultPw=false;closeModal();notice='Parol o‘zgartirildi.';show()}
     if(form==='assignForm'){
       const ids=(f.dataset.ids||'').split(',').filter(Boolean),org=fd.get('org'),tch=fd.get('teacher'),pmode=fd.get('pmode');
       if(!org&&!tch&&!pmode)throw Error('Tashkilot, o‘qituvchi yoki muddatni tanlang.');
@@ -2051,10 +2035,10 @@ document.addEventListener('submit',async e=>{
     if(form==='periodForm'){const start=fd.get('start'),end=fd.get('end');if(!start||!end)throw Error('Boshlanish va tugash sanasini tanlang.');if(end<start)throw Error('Tugash sanasi boshlanishidan oldin bo‘lmasin.');const data=await api('period',{start,end});applyState(data.state,data.version);closeModal();notice=`Amaliyot muddati belgilandi: ${periodText({start,end})}.`;dashboard()}
     if(form==='finalForm'){const v={};for(let i=1;i<=5;i++){const n=Number(fd.get('c'+i));if(!Number.isInteger(n)||n<0||n>20)throw Error('Har bir mezon 0 dan 20 gacha butun ball bo‘lishi kerak.');v['c'+i]=n}
       const data=await api('final',{student:f.dataset.id,org:Number(f.dataset.org),...v,text:fd.get('text')});applyState(data.state,data.version);if(isAdmin()){toast('Yakuniy baho saqlandi','Talaba, tashkilot va o‘qituvchi darhol ko‘radi.','green','award');afterAdmin()}else{closeModal();notice='Yakuniy baho saqlandi. Talaba va universitet uni darhol ko‘radi.';dashboard()}}
-    if(form==='orgForm'){const data=await api('org',{name:fd.get('name')});applyState(data.state,data.version);dashboard();const o=data.organization;credModal('Tashkilot qo‘shildi',`<b>${esc(o.name)}</b><br><b>ID:</b> <span class="login-chip">${esc(o.code)}</span><br><b>Boshlang‘ich parol:</b> ${esc(o.password)}`,'Tashkilot rahbari «Tashkilotga kirish» bo‘limidan shu ID va parol bilan kiradi va birinchi kirishda parolini almashtiradi.')}
+    if(form==='orgForm'){const data=await api('org',{name:fd.get('name')});applyState(data.state,data.version);dashboard();const o=data.organization;credModal('Tashkilot qo‘shildi',`<b>${esc(o.name)}</b><br><b>ID:</b> <span class="login-chip">${esc(o.code)}</span><br><b>Boshlang‘ich parol:</b> ${esc(o.password)}`,'Tashkilot rahbari «Tashkilotga kirish» bo‘limidan shu ID va parol bilan kiradi.')}
     if(form==='admOrgForm'){const d=await api('admin',{action:'org-update',id:Number(f.dataset.id),name:fd.get('name')});applyState(d.state,d.version);closeModal();toast('Tashkilot nomi saqlandi','','green','check');dashboard()}
-    if(form==='teacherForm'){const data=await api('teacher',{name:fd.get('name'),dept:fd.get('dept')});applyState(data.state,data.version);dashboard();const x=data.teacher;credModal('O‘qituvchi qo‘shildi',`<b>${esc(x.name)}</b> · ${esc(x.id)}<br><b>Login:</b> <span class="login-chip">${esc(x.login)}</span><br><b>Boshlang‘ich parol:</b> ${esc(x.password)}`,'O‘qituvchi shu login bilan «O‘qituvchi kirishi» orqali kiradi, birinchi kirishda parolini almashtiradi va o‘ziga biriktirilgan talabalarni kuzatadi.')}
-    if(form==='staffForm'){const data=await api('staff',{name:fd.get('name'),role:fd.get('role')});applyState(data.state,data.version);dashboard();const a=data.account;credModal('Hisob yaratildi',`<b>${esc(a.name)}</b> · Super administrator<br><b>ID:</b> ${esc(a.id)}<br><b>Vaqtinchalik parol:</b> ${esc(a.temporaryPassword)}`,'Parol faqat hozir ko‘rsatiladi. Xodimga xavfsiz yo‘l bilan yetkazing; birinchi kirishda u o‘z parolini o‘rnatadi.')}
+    if(form==='teacherForm'){const data=await api('teacher',{name:fd.get('name'),dept:fd.get('dept')});applyState(data.state,data.version);dashboard();const x=data.teacher;credModal('O‘qituvchi qo‘shildi',`<b>${esc(x.name)}</b> · ${esc(x.id)}<br><b>Login:</b> <span class="login-chip">${esc(x.login)}</span><br><b>Boshlang‘ich parol:</b> ${esc(x.password)}`,'O‘qituvchi shu login bilan «O‘qituvchi kirishi» orqali kiradi va o‘ziga biriktirilgan talabalarni kuzatadi.')}
+    if(form==='staffForm'){const data=await api('staff',{name:fd.get('name'),role:fd.get('role')});applyState(data.state,data.version);dashboard();const a=data.account;credModal('Hisob yaratildi',`<b>${esc(a.name)}</b> · Super administrator<br><b>ID:</b> ${esc(a.id)}<br><b>Vaqtinchalik parol:</b> ${esc(a.temporaryPassword)}`,'Parol faqat hozir ko‘rsatiladi. Xodimga xavfsiz yo‘l bilan yetkazing.')}
     if(form==='admStudentForm'){const d=await api('admin',{action:'student-update',id:f.dataset.id,name:fd.get('name'),dept:fd.get('dept'),course:Number(fd.get('course')),teacher:fd.get('teacher')});applyState(d.state,d.version);toast('Talaba ma’lumotlari saqlandi','','green','check');afterAdmin()}
     if(form==='admTeacherForm'){const d=await api('admin',{action:'teacher-update',id:f.dataset.id,name:fd.get('name'),dept:fd.get('dept')});applyState(d.state,d.version);toast('O‘qituvchi saqlandi','','green','check');lastDetailId=null;afterAdmin()}
     if(form==='admReviewForm'){const st=fd.get('status')||'approved';const d=await api('review',{id:f.dataset.id?Number(f.dataset.id):undefined,student:f.dataset.student,org:Number(f.dataset.org),report:f.dataset.report?Number(f.dataset.report):undefined,status:st,grade:st==='revision'?undefined:Number(fd.get('grade')),text:fd.get('text')});applyState(d.state,d.version);toast(st==='revision'?'Qayta ishlashga qaytarildi':'Baho saqlandi','',st==='revision'?'amber':'green','star');afterAdmin()}
@@ -2085,7 +2069,7 @@ document.addEventListener('submit',async e=>{
       applyState(data.state,data.version);notice='Hisobotingiz serverga saqlandi.';studentPage();
     }
   }catch(err){
-    if(form==='loginForm'||form==='forcePasswordForm'){const el=document.getElementById(form==='loginForm'?'login-error':'force-error');if(el)el.innerHTML=`<div class="error" role="alert">${esc(err.message)}</div>`}
+    if(form==='loginForm'){const el=document.getElementById('login-error');if(el)el.innerHTML=`<div class="error" role="alert">${esc(err.message)}</div>`}
     else toast('Xatolik',err.message,'red','alert');
   }finally{if(btn)btn.disabled=false}
 });
@@ -2160,8 +2144,8 @@ function stopLive(){if(live){live.close();live=null}liveBadge('hide')}
 async function syncLiveState(){
   const a=document.activeElement;
   if(!session||document.hidden)return;
-  if(window.EventSource&&!live&&!session.mustChange)startLive();
-  if(stateSyncing||document.getElementById('modal').innerHTML.trim()||(a&&['INPUT','TEXTAREA','SELECT'].includes(a.tagName)&&a.type!=='checkbox')||session.mustChange||(document.getElementById('reptext')?.value||'').trim()){pendingSync=true;return}
+  if(window.EventSource&&!live)startLive();
+  if(stateSyncing||document.getElementById('modal').innerHTML.trim()||(a&&['INPUT','TEXTAREA','SELECT'].includes(a.tagName)&&a.type!=='checkbox')||(document.getElementById('reptext')?.value||'').trim()){pendingSync=true;return}
   pendingSync=false;stateSyncing=true;const activeSession=session;
   try{const ch=await refresh();if(session===activeSession){if(live&&live.readyState===1)liveBadge('on');if(ch)show()}}
   catch(err){if(session===activeSession){notice='Ma’lumotlarni yangilab bo‘lmadi: '+err.message;show()}}
