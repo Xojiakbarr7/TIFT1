@@ -1,0 +1,19 @@
+TIFT1 — DEMO PROFIL RASMLARI BILAN
+
+Bu GitHub’dagi TIFT1 amaliyot platformasining mahalliy demo nusxasi.
+111 ta sun’iy JPG portret ilovaning ichiga joylangan:
+100 ta talaba, 10 ta o‘qituvchi va 1 ta super administrator.
+
+Windows’da Node.js 24 o‘rnatilgan bo‘lsa, ISHGA-TUSHIRISH.bat ni oching.
+Birinchi ishga tushirishda qrcode paketi npm orqali o‘rnatiladi.
+Server ishga tushgach, http://127.0.0.1:3000 manzilini oching.
+Demo hisoblari uchun avvalgi README.txt fayliga qarang.
+
+Rasmlar mos ID, rol va ism bo‘yicha bazaga bir marta qo‘shiladi.
+Avvalgi profil rasmlari saqlanadi. Profil egasi o‘z avatarini bosib
+rasmni almashtirishi yoki olib tashlashi mumkin.
+
+GitHub’dagi joriy manbaga qo‘llash uchun server.js, public/index.html
+va demo-profile-photos.json.gz fayllari bitta commitda yangilanadi.
+Render’da doimiy disk sozlanmagan bo‘lsa, qayta deploy oldidan
+saqlanishi kerak bo‘lgan ma’lumotlar uchun zaxira nusxa zarur.
