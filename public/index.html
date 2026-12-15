@@ -520,7 +520,7 @@ function applyState(nextState,nextVer){if(nextState){state=nextState;if(nextStat
 let state={students:[],requests:[],tasks:[],reviews:[],reports:[],teachers:[],finals:[],attendance:[]};
 const PAGE_SIZE=25;
 let session=null,view='overview',loginType='',notice='',searchQuery='',statusFilter='',deptFilter='',orgQuery='',repQuery='',orgStuQuery='',orgReqQuery='',orgFinQuery='',orgTaskQuery='',orgTaskStatus='',stuPage=1,repPage=1,detailTab='info',firstRender=true;
-let selected=new Set(),importRows=[],lastImport=null,attOrgSel=null,attDate='',attOrgFilter='',attQuery='',docCur=null,lastDocHtml='',lastDocName='Hujjat.html',adminDefaultPw=true;
+let selected=new Set(),importRows=[],lastImport=null,attOrgSel=null,attDate='',attOrgFilter='',attQuery='',docCur=null,lastDocHtml='',lastDocWordHtml='',lastDocName='Hujjat.html',lastDocWordName='Hujjat.doc',adminDefaultPw=true;
 const app=document.getElementById('app');
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const student=id=>state.students.find(s=>s.id===id);
@@ -1075,50 +1075,135 @@ async function makeDiary(id,kind){
 }
 
 /* ---------- Rasmiy hujjatlar (Yo‘llanma & 3 tomonlama shartnoma + QR) ---------- */
-function docHTML(res){
-  const {doc,verifyUrl,qrSvg,info}=res,{student:s,org:o,teacher:t,period:p,reqId}=info;
-  const num='TIFT-'+String(reqId).padStart(5,'0'),today=fmtDate(todayISO()),pTxt=p?.start?periodText(p):'Belgilanmagan muddat';
-  const css=`@page{size:A4;margin:16mm 18mm}body{font:11.5pt/1.48 "Times New Roman",Times,serif;color:#0f172a;margin:0}
-  .hdr{display:flex;align-items:center;justify-content:space-between;gap:14px;padding-bottom:10px;border-bottom:2px solid #0b2440}
-  .hdr img{height:44px}.hdr .meta{text-align:right;font-size:10pt;color:#475569}
-  h1{text-align:center;font-size:16pt;margin:18px 0 6px;letter-spacing:.04em;color:#0b2440}
-  .sub{text-align:center;font-size:11pt;color:#475569;margin-bottom:16px}
-  h2{font-size:12pt;margin:14px 0 6px;color:#0b2440}
-  table{width:100%;border-collapse:collapse;margin:10px 0 14px}td,th{border:1px solid #cbd5e1;padding:7px 10px;text-align:left;font-size:11pt}
-  th{background:#f1f5f9;width:36%;color:#334155}
-  .p{margin:8px 0;text-align:justify}
-  .signs{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:22px;font-size:10.5pt}
-  .sbox{border-top:1px solid #94a3b8;padding-top:8px}.sbox b{display:block;margin-bottom:18px}
-  .qr-foot{margin-top:22px;padding:12px 14px;border:1px solid #cbd5e1;border-radius:10px;background:#f8fafc;display:flex;align-items:center;gap:16px;page-break-inside:avoid}
-  .qr-foot svg{width:104px;height:104px;flex:none;background:#fff;padding:4px;border:1px solid #e2e8f0;border-radius:6px}
-  .qr-foot small{display:block;color:#475569;word-break:break-all;font-size:9pt;margin-top:4px}`;
-  const infoTbl=`<table>
-    <tr><th>Hujjat raqami</th><td><b>${esc(num)}</b></td></tr>
-    <tr><th>Talaba F.I.Sh.</th><td><b>${esc(s.name)}</b> (${esc(s.id)})</td></tr>
-    <tr><th>Kafedra va kurs</th><td>${esc(s.dept||'Ko‘rsatilmagan')}${Number(s.course)?' · '+s.course+'-kurs':''}</td></tr>
-    <tr><th>Hamkor tashkilot</th><td><b>${esc(o?.name||'')}</b> (${esc(o?.code||'')})</td></tr>
-    <tr><th>Amaliyot rahbari (OTM)</th><td>${t?esc(t.name):'Biriktirilmagan'}</td></tr>
-    <tr><th>Amaliyot muddati</th><td><b>${esc(pTxt)}</b></td></tr>
+function docHTML(res,forWord=false){
+  const {doc,verifyUrl,qrSvg,info}=res,{student:s,org:o,teacher:t,period:p,reqId,created}=info;
+  const num='TIFT-'+String(reqId).padStart(5,'0'),today=fmtDate(todayISO()),issued=created?fmtDate(String(created).slice(0,10)):today;
+  const pDates=p?.start?(p.end?`${fmtDate(p.start)} — ${fmtDate(p.end)}`:`${fmtDate(p.start)} dan`):'Belgilanmagan muddat';
+  const pLen=p?.start&&p?.end?periodLength(p):'';
+  const pTxt=pLen?`${pDates} (${pLen})`:pDates;
+  const extra=extraOf(s);
+  const stuMeta=[s.dept||'Ko‘rsatilmagan',Number(s.course)?s.course+'-kurs':''].filter(Boolean).join(' · ');
+  const extraRows=Object.entries(extra).slice(0,3).map(([k,v])=>`<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('');
+  const css=`@page{size:A4;margin:13mm 15mm}
+  *{box-sizing:border-box}
+  body{font:10.5pt/1.44 "Times New Roman",Times,serif;color:#0f172a;margin:0;background:${forWord?'#fff':'#e9eef6'};padding:${forWord?'0':'18px 12px'}}
+  .sheet{max-width:210mm;margin:0 auto;background:#fff;padding:${forWord?'0':'14mm 16mm'};border:${forWord?'0':'1px solid #d5deea'};box-shadow:${forWord?'none':'0 10px 30px rgba(11,36,64,.12)'}}
+  .lh{display:flex;align-items:center;justify-content:space-between;gap:14px;padding-bottom:10px;border-bottom:2.5px solid #0b2440;position:relative}
+  .lh::after{content:"";position:absolute;left:0;right:0;bottom:-6px;height:1.5px;background:#18863c}
+  .lh-left{display:flex;align-items:center;gap:12px}
+  .lh-left img{height:48px;width:auto;display:block}
+  .lh-min{font:bold 8.5pt/1.25 Arial,Helvetica,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#475569}
+  .lh-uni{font:bold 13pt/1.15 "Times New Roman",Times,serif;color:#0b2440;letter-spacing:.03em;margin-top:2px}
+  .lh-sub{font:9pt/1.3 Arial,Helvetica,sans-serif;color:#334155;margin-top:2px}
+  .lh-box{border:1px solid #cbd5e1;background:#f8fafc;border-top:3px solid #0b2440;padding:6px 11px;text-align:right;font:9pt/1.45 Arial,Helvetica,sans-serif;min-width:168px}
+  .lh-box b{color:#0b2440;font-size:10pt;display:block}
+  .doc-title{text-align:center;margin:18px 0 4px;font-size:15pt;font-weight:bold;letter-spacing:.04em;color:#0b2440;text-transform:uppercase}
+  .doc-meta{display:flex;justify-content:space-between;align-items:center;font-size:10.5pt;color:#334155;margin:0 0 12px;padding-bottom:6px;border-bottom:1px dashed #cbd5e1}
+  .to-box{margin:10px 0 12px;margin-left:auto;width:58%;padding:9px 12px;border-left:3px solid #0b2440;background:#f8fafc;font-size:10.5pt}
+  .to-box small{display:block;font:bold 8.5pt Arial,Helvetica,sans-serif;text-transform:uppercase;letter-spacing:.06em;color:#475569;margin-bottom:2px}
+  .p{margin:7px 0;text-align:justify}
+  .clause{margin:4px 0 4px 0;text-align:justify}
+  h2{font-size:11pt;font-weight:bold;margin:12px 0 5px;color:#0b2440;text-transform:uppercase;letter-spacing:.02em;border-bottom:1px solid #e2e8f0;padding-bottom:2px;page-break-after:avoid}
+  table.info{width:100%;border-collapse:collapse;margin:9px 0 11px;page-break-inside:avoid}
+  table.info th,table.info td{border:1px solid #cbd5e1;padding:5.5px 9px;text-align:left;font-size:10pt;vertical-align:top}
+  table.info th{background:#f1f5f9;width:34%;color:#1e293b;font-weight:bold}
+  .duties{margin:8px 0 10px;padding:9px 12px 9px 26px;border:1px solid #cbd5e1;background:#fafcff;border-radius:4px;page-break-inside:avoid}
+  .duties li{margin:4px 0;text-align:justify}
+  .signs{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:14px;font-size:9.5pt;page-break-inside:avoid}
+  .signs.two{grid-template-columns:1fr 1fr}
+  .sbox{border:1px solid #cbd5e1;background:#fcfdff;padding:9px 10px;position:relative}
+  .sbox .stitle{font:bold 9pt Arial,Helvetica,sans-serif;text-transform:uppercase;letter-spacing:.04em;color:#0b2440;margin-bottom:4px;padding-bottom:4px;border-bottom:1px solid #e2e8f0}
+  .sbox .sname{font-weight:bold;min-height:26px;margin-bottom:6px;color:#0f172a}
+  .sbox .sline{margin-top:14px;border-top:1px solid #64748b;padding-top:3px;color:#475569;font-size:8.5pt;display:flex;justify-content:space-between}
+  .seal{position:absolute;right:8px;bottom:26px;width:40px;height:40px;border:1px dashed #94a3b8;border-radius:50%;display:grid;place-items:center;font:bold 7.5pt Arial,Helvetica,sans-serif;color:#64748b;opacity:.75}
+  .ack{margin-top:14px;border:1px dashed #64748b;padding:10px 12px;background:#fafbfd;font-size:9.5pt;page-break-inside:avoid}
+  .ack-h{font:bold 9pt Arial,Helvetica,sans-serif;text-transform:uppercase;letter-spacing:.05em;color:#0b2440;margin-bottom:6px}
+  .ack-row{margin:6px 0;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .qr-foot{margin-top:14px;padding:10px 12px;border:1px solid #cbd5e1;border-left:4px solid #18863c;background:#f8fafc;display:flex;align-items:center;gap:14px;page-break-inside:avoid}
+  .qr-foot svg{width:88px;height:88px;flex:none;background:#fff;padding:3px;border:1px solid #cbd5e1}
+  .qr-title{font:bold 9pt Arial,Helvetica,sans-serif;text-transform:uppercase;letter-spacing:.05em;color:#18863c;margin-bottom:2px}
+  .qr-foot small{display:block;color:#475569;word-break:break-all;font:8.5pt/1.35 Consolas,monospace;margin-top:3px}
+  .word-tbl{width:100%;border-collapse:collapse}.word-tbl td{vertical-align:top;padding:4px 6px}
+  @media print{body{background:#fff;padding:0}.sheet{max-width:none;border:0;box-shadow:none;padding:0}}`;
+
+  const lhHTML=forWord
+    ?`<table class="word-tbl" style="border-bottom:2px solid #0b2440;margin-bottom:10px"><tr><td><div class="lh-min">O‘zbekiston Respublikasi Oliy ta’lim tashkiloti</div><div class="lh-uni">TIFT UNIVERSITETI</div><div class="lh-sub">Toshkent xalqaro moliyaviy boshqaruv va texnologiyalar universiteti · Amaliyot markazi</div></td><td style="text-align:right;width:190px"><b>№ ${esc(num)}</b><br>Sana: ${today}<br>Toshkent shahri</td></tr></table>`
+    :`<header class="lh"><div class="lh-left"><img src="${LOGO}" alt="TIFT Universiteti"><div><div class="lh-min">O‘zbekiston Respublikasi Oliy ta’lim tashkiloti</div><div class="lh-uni">TIFT UNIVERSITETI</div><div class="lh-sub">Toshkent xalqaro moliyaviy boshqaruv va texnologiyalar universiteti · Amaliyot va karyera markazi</div></div></div><div class="lh-box"><b>№ ${esc(num)}</b>Sana: ${today}<br>Holat: Elektron tasdiqlangan</div></header>`;
+
+  const infoTbl=`<table class="info">
+    <tr><th>Hujjat raqami va sanasi</th><td><b>${esc(num)}</b> · Rasmiylashtirildi: ${issued}</td></tr>
+    <tr><th>Talaba F.I.Sh.</th><td><b>${esc(s.name)}</b> (ID: ${esc(s.id)}${s.login?' · login: '+esc(s.login):''})</td></tr>
+    <tr><th>Kafedra / ta’lim yo‘nalishi</th><td>${esc(stuMeta)}</td></tr>
+    ${extraRows}
+    <tr><th>Qabul qiluvchi tashkilot</th><td><b>${esc(o?.name||'')}</b> (kod: ${esc(o?.code||'')})</td></tr>
+    <tr><th>OTM amaliyot rahbari</th><td>${t?`<b>${esc(t.name)}</b>${t.dept?' · '+esc(t.dept):''}`:'Biriktirilmagan'}</td></tr>
+    <tr><th>Amaliyot turi va muddati</th><td>Ishlab chiqarish / malakaviy amaliyot · <b>${esc(pTxt)}</b></td></tr>
   </table>`;
+
+  const contractSigns=forWord
+    ?`<table class="word-tbl" style="margin-top:16px"><tr><td style="width:33%;border:1px solid #cbd5e1;padding:8px"><b>1-TOMON: UNIVERSITET</b><br>TIFT Universiteti<br>Mas’ul: _______________<br><br>Imzo: __________ M.O‘.</td><td style="width:33%;border:1px solid #cbd5e1;padding:8px"><b>2-TOMON: TASHKILOT</b><br>${esc(o?.name||'')}<br>Kod: ${esc(o?.code||'')}<br><br>Imzo: __________ M.O‘.</td><td style="width:34%;border:1px solid #cbd5e1;padding:8px"><b>3-TOMON: TALABA</b><br>${esc(s.name)}<br>ID: ${esc(s.id)}<br><br>Imzo: __________</td></tr></table>`
+    :`<div class="signs">
+        <div class="sbox"><div class="stitle">1-tomon · Universitet</div><div class="sname">TIFT Universiteti<br><span style="font-weight:normal;color:#475569">Amaliyot bo‘limi mas’uli</span></div><span class="seal">M.O‘.</span><div class="sline"><span>Imzo: _____________</span><span>«___» _______</span></div></div>
+        <div class="sbox"><div class="stitle">2-tomon · Tashkilot</div><div class="sname">${esc(o?.name||'')}<br><span style="font-weight:normal;color:#475569">Rahbar / mas’ul (${esc(o?.code||'')})</span></div><span class="seal">M.O‘.</span><div class="sline"><span>Imzo: _____________</span><span>«___» _______</span></div></div>
+        <div class="sbox"><div class="stitle">3-tomon · Talaba</div><div class="sname">${esc(s.name)}<br><span style="font-weight:normal;color:#475569">${esc(s.id)} · ${esc(stuMeta)}</span></div><div class="sline"><span>Imzo: _____________</span><span>«___» _______</span></div></div>
+      </div>`;
+
+  const referralSigns=forWord
+    ?`<table class="word-tbl" style="margin-top:16px"><tr><td style="width:50%;border:1px solid #cbd5e1;padding:8px"><b>O‘quv bo‘limi / Kafedra mas’uli</b><br>TIFT Universiteti<br><br>Imzo: ______________ M.O‘.</td><td style="width:50%;border:1px solid #cbd5e1;padding:8px"><b>OTM amaliyot rahbari</b><br>${esc(t?.name||'Tayinlanmagan')}<br><br>Imzo: ______________</td></tr></table>`
+    :`<div class="signs two">
+        <div class="sbox"><div class="stitle">Kafedra / O‘quv bo‘limi mas’uli</div><div class="sname">TIFT Universiteti<br><span style="font-weight:normal;color:#475569">${esc(s.dept||'Kafedra')}</span></div><span class="seal">M.O‘.</span><div class="sline"><span>Imzo: __________________</span><span>Sana: ${today}</span></div></div>
+        <div class="sbox"><div class="stitle">Amaliyot rahbari (o‘qituvchi)</div><div class="sname">${esc(t?.name||'Tayinlanmagan')}<br><span style="font-weight:normal;color:#475569">${esc(t?.dept||s.dept||'OTM rahbari')}</span></div><div class="sline"><span>Imzo: __________________</span><span>Sana: ${today}</span></div></div>
+      </div>`;
+
   const body=doc==='contract'
-    ?`<h1>UCH TOMONLAMA AMALIYOT SHARTNOMASI</h1><div class="sub">№ ${esc(num)} · Toshkent shahri · ${today}</div>
-      <p class="p">Bir tomondan <b>TIFT Universiteti</b> (keyingi o‘rinlarda — «Universitet»), ikkinchi tomondan <b>${esc(o?.name||'')}</b> (keyingi o‘rinlarda — «Tashkilot») va uchinchi tomondan talaba <b>${esc(s.name)}</b> (keyingi o‘rinlarda — «Talaba») ushbu uch tomonlama amaliyot shartnomasini quyidagilar haqida tuzdilar:</p>
+    ?`<h1 class="doc-title">Uch tomonlama amaliyot shartnomasi</h1>
+      <div class="doc-meta"><span>Toshkent shahri</span><span><b>№ ${esc(num)}</b></span><span>${today}</span></div>
+      <p class="p">O‘zbekiston Respublikasi oliy ta’lim muassasalari talabalarining malakaviy va ishlab chiqarish amaliyotini tashkil etish tartibiga muvofiq, bir tomondan <b>TIFT Universiteti</b> (keyingi o‘rinlarda — <b>«Universitet»</b>), ikkinchi tomondan <b>${esc(o?.name||'')}</b> (tizimdagi kodi: ${esc(o?.code||'')}, keyingi o‘rinlarda — <b>«Tashkilot»</b>) va uchinchi tomondan talaba <b>${esc(s.name)}</b> (talaba ID: ${esc(s.id)}, keyingi o‘rinlarda — <b>«Talaba»</b>), birgalikda «Tomonlar» deb ataluvchilar, quyidagilar haqida ushbu uch tomonlama shartnomani tuzdilar:</p>
       ${infoTbl}
-      <h2>1. Shartnoma predmeti va muddati</h2>
-      <p class="p">Universitet talabaning o‘quv rejasiga muvofiq ishlab chiqarish / malakaviy amaliyotini Tashkilot bazasida <b>${esc(pTxt)}</b> davomida o‘tashini yo‘naltiradi, Tashkilot esa amaliyot o‘tash uchun zarur sharoit va kasbiy rahbarlikni ta’minlaydi.</p>
-      <h2>2. Tomonlarning asosiy majburiyatlari</h2>
-      <p class="p"><b>Universitet:</b> amaliyot dasturi bilan ta’minlaydi, rahbar (o‘qituvchi) biriktiradi va hisobotlarni muntazam nazorat qiladi.<br>
-      <b>Tashkilot:</b> xavfsiz ish sharoitini yaratadi, vazifalar beradi, kunlik davomat va hisobotlarni tasdiqlaydi hamda yakuniy 100 ballik bahoni qo‘yadi.<br>
-      <b>Talaba:</b> ichki mehnat tartib-qoidalariga rioya qiladi, har kuni davomat va bajargan ishi hisobotini platformaga kiritadi.</p>
-      <div class="signs"><div class="sbox"><b>Universitet mas’uli</b>Imzo: ____________<br>M.O‘.</div><div class="sbox"><b>Tashkilot rahbari</b>${esc(o?.name||'')}<br>Imzo: ____________</div><div class="sbox"><b>Talaba</b>${esc(s.name)}<br>Imzo: ____________</div></div>`
-    :`<h1>AMALIYOT YO‘LLANMASI</h1><div class="sub">№ ${esc(num)} · Toshkent shahri · ${today}</div>
-      <p class="p">Hurmatli <b>${esc(o?.name||'')}</b> rahbariyati! TIFT Universiteti hamkorlik kelishuviga muvofiq quyidagi talabani belgilangan muddatda ishlab chiqarish / malakaviy amaliyotni o‘tash uchun Sizning tashkilotingizga yo‘llaydi:</p>
+      <h2>1. Shartnoma predmeti va amaliyot muddati</h2>
+      <p class="clause"><b>1.1.</b> Ushbu shartnoma doirasida Universitet Talabaning o‘quv rejasiga muvofiq ishlab chiqarish / malakaviy amaliyotini Tashkilot bazasida o‘tashi uchun yo‘llaydi, Tashkilot esa amaliyot o‘tash uchun zarur tashkiliy-texnik sharoit va kasbiy rahbarlikni ta’minlaydi.</p>
+      <p class="clause"><b>1.2.</b> Amaliyot muddati: <b>${esc(pTxt)}</b>. Amaliyot jarayoni, vazifalar, davomat va hisobotlar TIFT amaliyot platformasi orqali real vaqt rejimida qayd etib boriladi.</p>
+      <h2>2. Universitetning huquq va majburiyatlari</h2>
+      <p class="clause"><b>2.1.</b> Talabani tasdiqlangan amaliyot dasturi, yo‘llanma va uslubiy ko‘rsatmalar bilan ta’minlash hamda tajribali o‘qituvchi — amaliyot rahbarini (${t?esc(t.name):'tayinlanadigan rahbar'}) biriktirish;</p>
+      <p class="clause"><b>2.2.</b> Talabaning kunlik hisobotlari va davomati yuritilishini platforma orqali nazorat qilish, Tashkilot rahbariyati bilan hamkorlikda uslubiy va tashkiliy masalalarni hal etish.</p>
+      <h2>3. Tashkilotning huquq va majburiyatlari</h2>
+      <p class="clause"><b>3.1.</b> Talabani belgilangan muddatda qabul qilib, mehnat muhofazasi, texnika xavfsizligi va ichki tartib-qoidalar bo‘yicha kirish yo‘riqnomasidan o‘tkazish hamda xavfsiz ish sharoitini yaratish;</p>
+      <p class="clause"><b>3.2.</b> Talabaga malakali mutaxassis (ustoz) biriktirish, TIFT platformasida amaliy vazifalar berish, kunlik davomati va ish hisobotlarini tasdiqlash;</p>
+      <p class="clause"><b>3.3.</b> Amaliyot yakunida talaba faoliyatini 5 ta mezon (100 ballik shkala) asosida xolislik bilan baholash, amaliyot daftarchasini tasdiqlash; talaba tartib-intizomni qo‘pol ravishda buzgan taqdirda Universitetni zudlik bilan xabardor qilish.</p>
+      <h2>4. Talabaning huquq va majburiyatlari</h2>
+      <p class="clause"><b>4.1.</b> Belgilangan muddatda Tashkilotga yetib borish, ichki mehnat tartibi, ish vaqti, texnika xavfsizligi va xizmat/tijorat siri maxfiyligiga qat’iy rioya qilish;</p>
+      <p class="clause"><b>4.2.</b> Berilgan amaliy topshiriqlarni sifatli va o‘z vaqtida bajarish, har ish kuni platformada kelish-ketish davomatini belgilash hamda kunlik hisobot va ilova materiallarni yuklab borish;</p>
+      <p class="clause"><b>4.3.</b> Amaliyot yakunida shakllantirilgan amaliyot daftarchasini o‘rnatilgan tartibda kafedraga taqdim etish.</p>
+      <h2>5. Baholash tartibi va javobgarlik</h2>
+      <p class="clause"><b>5.1.</b> Amaliyot natijalari 5 mezon (har biri 0–20 ball, jami 100 ball) bo‘yicha baholanadi: 86–100 ball — a’lo (5), 71–85 ball — yaxshi (4), 55–70 ball — qoniqarli (3), 55 balldan past — qoniqarsiz (2).</p>
+      <p class="clause"><b>5.2.</b> Tomonlar o‘z majburiyatlarini bajarmasligi yoki lozim darajada bajarmasligi yuzasidan kelib chiqadigan nizolar avvalo muzokaralar yo‘li bilan, kelishuvga erishilmaganda esa O‘zbekiston Respublikasi qonunchiligi asosida hal etiladi.</p>
+      <h2>6. Shartnomaning amal qilish muddati va yakuniy qoidalar</h2>
+      <p class="clause"><b>6.1.</b> Mazkur shartnoma barcha Tomonlar tomonidan imzolangan (yoki elektron platformada qabul qilingan) kundan kuchga kiradi va amaliyot yakuniy bahosi rasmiylashtirilgunga qadar amal qiladi.</p>
+      <p class="clause"><b>6.2.</b> Shartnoma bir xil yuridik kuchga ega bo‘lgan elektron tasdiqli shaklda tuzilgan bo‘lib, haqiqiyligi quyidagi QR-kod orqali tekshiriladi.</p>
+      <h2>7. Tomonlarning rekvizitlari va imzolari</h2>
+      ${contractSigns}`
+    :`<h1 class="doc-title">Amaliyot yo‘llanmasi</h1>
+      <div class="doc-meta"><span>Toshkent shahri</span><span><b>№ ${esc(num)}</b></span><span>${today}</span></div>
+      <div class="to-box"><small>Qabul qiluvchi tashkilot</small><b>${esc(o?.name||'')}</b> rahbariyatiga<br><span style="color:#475569;font-size:9.5pt">Hamkor tashkilot kodi: ${esc(o?.code||'')}</span></div>
+      <p class="p">Hurmatli <b>${esc(o?.name||'')}</b> rahbariyati! TIFT Universiteti hamkorlik kelishuvi va tasdiqlangan o‘quv rejasiga muvofiq quyidagi talabani belgilangan muddatda ishlab chiqarish / malakaviy amaliyotni o‘tash uchun Sizning tashkilotingizga yo‘llaydi:</p>
       ${infoTbl}
-      <p class="p">Amaliyot davrida talabaning kunlik davomatini nazorat qilish, topshiriqlar berish hamda amaliyot yakunida tasdiqlangan mezonlar asosida baholashni TIFT amaliyot platformasi orqali amalga oshirishingiz so‘raladi.</p>
-      <div class="signs" style="grid-template-columns:1fr 1fr"><div class="sbox"><b>Kafedra / O‘quv bo‘limi mas’uli</b>Imzo: ____________<br>M.O‘.</div><div class="sbox"><b>Amaliyot rahbari (o‘qituvchi)</b>${esc(t?.name||'Tayinlanmagan')}<br>Imzo: ____________</div></div>`;
-  return `<!doctype html><html lang="uz"><head><meta charset="utf-8"><title>${doc==='contract'?'3 tomonlama shartnoma':'Amaliyot yo‘llanmasi'} — ${esc(s.name)}</title><style>${css}</style></head><body>${body}
-  <div class="qr-foot">${qrSvg}<div><b>Elektron tasdiqlash (QR-kod)</b><div>Hujjat raqami: <b>${esc(num)}</b> · Sana: ${today}</div><div style="font-size:10pt;color:#334155">Ushbu hujjatning haqiqiyligini QR-kodni skanerlash orqali onlayn tekshirish mumkin.</div><small>${esc(verifyUrl)}</small></div></div>
-  </body></html>`;
+      <h2>Amaliyotni tashkil etish bo‘yicha so‘rovnoma va ko‘rsatmalar</h2>
+      <ol class="duties">
+        <li>Talabani belgilangan muddatda qabul qilib, yo‘nalishiga mos bo‘linmaga biriktirish hamda mehnat muhofazasi va texnika xavfsizligi bo‘yicha kirish yo‘riqnomasi o‘tish;</li>
+        <li>Tashkilotdan tajribali mutaxassis (amaliyot ustoz-rahbari) tayinlab, TIFT amaliyot platformasi orqali topshiriqlar berish va kunlik ish jarayonini muvofiqlashtirish;</li>
+        <li>Talabaning kunlik davomati va bajargan ish hisobotlarini tasdiqlash, amaliyot yakunida esa 5 mezon (100 ballik shkala) asosida yakuniy baho va xulosa qo‘yish.</li>
+      </ol>
+      ${referralSigns}
+      <div class="ack"><div class="ack-h">Tashkilotga yetib kelganligi haqida belgi (qaytma ma’lumot)</div>
+        <div class="ack-row"><span>Talaba amaliyotga qabul qilingan sana: «____» ____________ 202__-yil</span><span>Tashkilot bo‘limi: ______________________</span></div>
+        <div class="ack-row" style="margin-top:8px"><span>Tashkilotdan biriktirilgan rahbar (F.I.Sh.): __________________________________</span><span>Imzo / M.O‘.: ______________</span></div>
+      </div>`;
+
+  const qrBlock=forWord
+    ?`<div style="margin-top:14px;padding:8px 10px;border:1px solid #cbd5e1;background:#f8fafc;font-size:9.5pt"><b>Elektron tasdiqlash:</b> Hujjat raqami ${esc(num)} · Sana: ${today}<br>Tekshirish havolasi: ${esc(verifyUrl)}</div>`
+    :`<footer class="qr-foot">${qrSvg}<div><div class="qr-title">Elektron haqiqiylikni tasdiqlash (QR-kod)</div><div>Hujjat raqami: <b>${esc(num)}</b> · Rasmiylashtirilgan sana: ${today}</div><div style="font-size:9.5pt;color:#334155;margin-top:2px">Ushbu hujjatning haqiqiyligini QR-kodni skanerlash orqali TIFT tizimida real vaqtda tekshirish mumkin.</div><small>${esc(verifyUrl)}</small></div></footer>`;
+
+  return `<!doctype html><html lang="uz"${forWord?' xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"':''}><head><meta charset="utf-8"><title>${doc==='contract'?'3 tomonlama shartnoma':'Amaliyot yo‘llanmasi'} — ${esc(s.name)}</title><style>${css}</style></head><body><main class="sheet">${lhHTML}${body}${qrBlock}</main></body></html>`;
 }
 async function documentModal(studentId,org=null,doc='referral'){
   const accOrgs=[...new Set(state.requests.filter(r=>r.student===studentId&&r.status==='accepted').map(r=>r.org))];
@@ -1127,13 +1212,15 @@ async function documentModal(studentId,org=null,doc='referral'){
   let res;
   try{res=await api('document',docCur)}catch(err){closeModal();throw err}
   docCur.org=res.info.org?.id??docCur.org;
-  const html=docHTML(res);lastDocHtml=html;
-  lastDocName=`${doc==='contract'?'Shartnoma':'Yollanma'}_${safeName(res.info.student.name)}.html`;
+  const html=docHTML(res,false),wordHtml=docHTML(res,true);
+  lastDocHtml=html;lastDocWordHtml=wordHtml;
+  const base=`${doc==='contract'?'Shartnoma':'Yollanma'}_${safeName(res.info.student.name)}`;
+  lastDocName=base+'.html';lastDocWordName=base+'.doc';
   const orgPicker=session?.type!=='org'&&accOrgs.length>1?`<select id="docOrgSel" aria-label="Tashkilotni tanlash" style="width:auto;min-height:36px;padding:6px 10px;font-size:13.5px">${accOrgs.map(o=>`<option value="${o}"${o===res.info.org?.id?' selected':''}>${esc(orgs[o])}</option>`).join('')}</select>`:'';
   modal(`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><h2 style="margin:0">${doc==='contract'?'3 tomonlama amaliyot shartnomasi':'Amaliyot yo‘llanmasi'}</h2><p class="muted small" style="margin:4px 0 0">${esc(res.info.student.name)} · ${esc(res.info.org?.name||'')}</p></div>
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${orgPicker}<div class="mtabs" style="margin:0"><button type="button" class="${doc==='referral'?'on':''}" data-doc-switch="referral">Yo‘llanma</button><button type="button" class="${doc==='contract'?'on':''}" data-doc-switch="contract">3 tomonlama shartnoma</button></div></div></div>
     <iframe class="diary-frame" id="docFrame" title="Rasmiy hujjat"></iframe>
-    <div class="modal-actions"><button type="button" class="btn btn-ghost" data-close>Yopish</button><button type="button" class="btn btn-ghost" data-doc-html>${I('download')}HTML yuklab olish</button><button type="button" class="btn btn-primary" data-doc-print-frame>${I('file')}Chop etish / PDF</button></div>`,'xwide');
+    <div class="modal-actions"><button type="button" class="btn btn-ghost" data-close>Yopish</button><button type="button" class="btn btn-ghost" data-doc-word>${I('download')}Word (.doc)</button><button type="button" class="btn btn-ghost" data-doc-html>${I('download')}HTML</button><button type="button" class="btn btn-primary" data-doc-print-frame>${I('file')}Chop etish / PDF</button></div>`,'xwide');
   const fr=document.getElementById('docFrame');if(fr)fr.srcdoc=html;
 }
 
@@ -2022,6 +2109,7 @@ document.addEventListener('click',async e=>{
     if(b.dataset.docSwitch&&docCur){await documentModal(docCur.student,docCur.org,b.dataset.docSwitch);return}
     if(b.hasAttribute('data-doc-print-frame')){const cw=document.getElementById('docFrame')?.contentWindow;if(cw){cw.focus();cw.print()}return}
     if(b.hasAttribute('data-doc-html')&&lastDocHtml){downloadBlob(new Blob([lastDocHtml],{type:'text/html;charset=utf-8'}),lastDocName);return}
+    if(b.hasAttribute('data-doc-word')&&lastDocWordHtml){downloadBlob(new Blob(['\ufeff'+lastDocWordHtml],{type:'application/msword'}),lastDocWordName);return}
     if(b.dataset.taskStatus){b.disabled=true;try{const data=await api('task-status',{id:Number(b.dataset.taskStatus),status:b.dataset.status});applyState(data.state,data.version);toast('Vazifa holati yangilandi','','green','task');show()}finally{b.disabled=false}return}
     if(b.hasAttribute('data-org-add-task')){const req=state.requests.filter(r=>r.org===session.org&&r.status==='accepted');const st=state.students.filter(s=>req.some(r=>r.student===s.id));orgAddTaskModal(st);return}
     if(b.dataset.taskDelete){taskDeleteConfirmModal(b.dataset.taskDelete);return}
